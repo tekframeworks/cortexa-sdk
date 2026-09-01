@@ -6,44 +6,16 @@ Purpose:
     `cortexa.types` instead of the deeper `cortexa.types.request` /
     `cortexa.types.response` paths, e.g.:
 
-        from cortexa.types import PrismResponse, SessionMetadata
+        from cortexa.types import PrismResponse, PrismRequest
 """
 
+from .ping import PingResponse
 from .request import PrismRequest, SessionMetadata
-from .response import (
-    AIMetadata,
-    Challenger,
-    Collector,
-    Communicator,
-    CommunicatorOutput,
-    Composer,
-    ComposerOutput,
-    DecisionGate,
-    DecisionGateOutput,
-    IntentClassifier,
-    IntentClassifierOutput,
-    Planner,
-    PrismResponse,
-    WorkloadClassifier,
-    WorkloadClassifierOutput,
-)
+from .response import PrismResponse
 
 __all__ = [
-    "AIMetadata",
-    "Challenger",
-    "Collector",
-    "Communicator",
-    "CommunicatorOutput",
-    "Composer",
-    "ComposerOutput",
-    "DecisionGate",
-    "DecisionGateOutput",
-    "IntentClassifier",
-    "IntentClassifierOutput",
-    "Planner",
+    "PingResponse",
     "PrismRequest",
     "PrismResponse",
     "SessionMetadata",
-    "WorkloadClassifier",
-    "WorkloadClassifierOutput",
 ]

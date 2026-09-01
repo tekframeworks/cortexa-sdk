@@ -1,6 +1,6 @@
 # Cortexa Python SDK
 
-Official Python SDK for the **Cortexa Core** reasoning API. It gives you a
+Python SDK for the **Cortexa Core** reasoning API. It gives you a
 Gemini-style client (`client.interactions.create(...)`) on top of Cortexa's
 `/api/core/invoke` endpoint, with typed responses, sync + async
 support, automatic retries, and clean error handling.
@@ -12,8 +12,8 @@ Python identifier `cortexa_sdk`:
 from cortexa_sdk import CortexaClient
 
 with CortexaClient(api_key="your_api_key") as client:
-    interaction = client.interactions.create(query="What is Machine Learning")
-    print(interaction.content)
+    response = client.interactions.create(query="What is Machine Learning")
+    print(response.response)
 ```
 
 **That's it.** No URLs, no endpoint paths, no server config — the user
@@ -57,8 +57,7 @@ and no autocomplete. This SDK wraps it so you get:
 - **Automatic retries** with backoff on transient failures (429, 5xx, timeouts)
 - **Clear exceptions** (`AuthenticationError`, `RateLimitError`, etc.) instead
   of manually checking status codes
-- **Convenience shortcuts** like `interaction.content` and
-    `interaction.answer`
+- **Health check endpoint** (ping) to verify connection without processing a query
 - **Gemini-style live WebSocket sessions** for bidirectional text streaming
 
 ---
@@ -75,31 +74,14 @@ FastAPI -> Prepare -> DecisionGate -> Intent Classifier
                     -> Join Composer -> Communicator -> Composer -> Finalize
 ```
 
-The current `/api/core/invoke` endpoint returns a compact interaction result:
+The current `/api/core/invoke` endpoint returns a clean, simple response:
 
-| JSON field        | Description                    |
-|-------------------|--------------------------------|
-| `orchestrator_id` | Identifier for the interaction |
-| `answer`          | Final answer text              |
+| JSON field | Description                |
+|------------|----------------------------|
+| `query`    | The user's input question  |
+| `response` | The final answer from core |
 
-The SDK also accepts the earlier detailed response format when those pipeline
-fields are returned by the server:
-
-| JSON field             | LangGraph node        | Always present? |
-|-------------------------|------------------------|------------------|
-| `decision_gate`          | DecisionGate           | Yes |
-| `intent_classifier`      | Intent Classifier      | Yes |
-| `workload_classifier`    | Router                 | Yes |
-| `communicator`           | Communicator           | Yes |
-| `composer`               | Composer               | Yes |
-| `response` (top-level)   | Finalize's output      | Yes |
-| `ai_metadata`            | Aggregated token/timing across all model calls | Yes |
-| `planner`                | Planner                | Only if `requires_reasoning: true` |
-| `collector`              | Collector (Qdrant RAG) | Only if `requires_rag: true` |
-| `challenger`             | Challenger             | Only when retrieval is challenged |
-
-`interaction.trace()` walks every executed node's `operations_log` in pipeline
-order, so you can debug exactly what happened for a given request.
+**Design Philosophy:** The SDK exposes only the essential response fields to keep the API simple. The core handles all internal pipeline complexity (DecisionGate, Intent Classification, Router, Planner, Collector, Challenger, Communicator, Composer) internally and returns a single, clean final response.
 
 ---
 
@@ -107,28 +89,40 @@ order, so you can debug exactly what happened for a given request.
 
 ```
 cortexa-sdk/
-├── pyproject.toml              # Package metadata & build configuration
-├── README.md                   # This file
-├── LICENSE                     
+├── pyproject.toml              # Package metadata and build config
+├── README.md                   # Project documentation
+├── uv.lock                     # Locked dependency graph for uv
 ├── .gitignore
+├── main.py                     # Simple local entry point
+├── examples/
+│   └── quick_start.py          # Sync/async usage examples
 ├── src/
-│   ├── cortexa/
-│   │   ├── __init__.py         # Core implementation and compatibility exports
-│   │   ├── _client.py          # CortexaClient / AsyncCortexaClient classes
-│   │   ├── _base_client.py     # HTTP transport: auth, retries, timeouts
-│   │   ├── _live.py             # Persistent live WebSocket sessions
-│   │   ├── _exceptions.py      # Exception hierarchy
-│   │   ├── _version.py         # Package version
-│   │   ├── types/              # Request, response, and live event models
-│   │   └── resources/          # /api/core/invoke resource
 │   └── cortexa_sdk/
-│       └── __init__.py         # Import namespace: from cortexa_sdk import ...
-└── tests/
-    ├── __init__.py
-    ├── conftest.py              # Shared pytest fixtures (sample API response)
-    ├── test_client.py           # Unit tests using respx to mock HTTP calls
-    ├── test_live.py             # Manual HTTP integration smoke test
-    └── test_live_ws.py          # Manual WebSocket integration smoke test
+│       ├── __init__.py         # Public exports: CortexaClient, AsyncCortexaClient, etc.
+│       ├── _base_client.py     # Shared HTTP transport, retries, auth, exceptions
+│       ├── _client.py          # Public client classes
+│       ├── _exceptions.py      # SDK exception hierarchy
+│       ├── _live.py            # WebSocket live session support
+│       ├── _version.py         # Package version
+│       ├── resources/
+│       │   ├── __init__.py     # Resource exports
+│       │   ├── ping.py         # Ping health-check resource
+│       │   └── response.py     # Interaction query resource
+│       └── types/
+│           ├── __init__.py     # Public type exports
+│           ├── live.py         # Live session config and message models
+│           ├── ping.py         # PingResponse model
+│           ├── request.py      # PrismRequest / SessionMetadata models
+│           └── response.py     # PrismResponse model
+├── tests/
+│   ├── __init__.py
+│   ├── conftest.py             # Shared pytest fixtures
+│   ├── test_client.py          # HTTP client unit tests
+│   ├── test_live.py            # Live integration smoke test
+│   ├── test_live_debug.py      # Debugging/inspection live test
+│   ├── test_live_ws.py         # Live WebSocket integration test
+│   └── test_ping.py            # Ping feature tests
+└── dist/                       # Built package artifacts (generated)
 ```
 
 ---
@@ -148,7 +142,6 @@ git clone https://github.com/yourorg/cortexa-sdk.git
 cd cortexa-sdk
 # Use `uv init` only when starting a new project without a pyproject.toml.
 uv venv
-uv add --editable .
 ```
 
 ---
@@ -161,11 +154,17 @@ uv add --editable .
 from cortexa_sdk import CortexaClient
 
 with CortexaClient(api_key="your_api_key") as client:
-    interaction = client.interactions.create(
+    # Check health of Cortexa Core
+    ping = client.ping.ping()
+    print(f"Status: {ping.status}")
+
+    # Send a query
+    response = client.interactions.create(
         query="What is Machine Learning",
     )
 
-    print(interaction.content)  # final answer text
+    print(response.query)  # Input question
+    print(response.response)  # Final answer
 ```
 
 ### Asynchronous client
@@ -177,12 +176,48 @@ from cortexa_sdk import AsyncCortexaClient
 
 async def main():
     async with AsyncCortexaClient(api_key="your_api_key") as client:
-        interaction = await client.interactions.create(query="What is Machine Learning")
-        print(interaction.content)
+        # Check health
+        ping = await client.ping.ping()
+        print(f"Status: {ping.status}")
+
+        # Send query
+        response = await client.interactions.create(query="What is Machine Learning")
+        print(response.response)
 
 
 asyncio.run(main())
 ```
+
+### Ping / Health Check
+
+Before running complex queries, verify your connection to Cortexa Core:
+
+```python
+from cortexa_sdk import CortexaClient
+from cortexa_sdk._exceptions import (
+    APIConnectionError,
+    AuthenticationError,
+)
+
+with CortexaClient(api_key="your_api_key") as client:
+    try:
+        # Quick health check -- no query processing, no token cost
+        ping = client.ping.ping()
+        print(f"✓ Connected: {ping.status}")
+    except AuthenticationError:
+        print("✗ Invalid API key")
+    except APIConnectionError:
+        print("✗ Cannot reach Cortexa Core -- check CORTEXA_CORE_BASE_URL")
+    
+    # Now safe to run queries
+    response = client.interactions.create(query="Your question")
+```
+
+The ping endpoint:
+- Verifies network connectivity to `CORTEXA_CORE_BASE_URL`
+- Validates your API key (authentication check)
+- Confirms the core is responsive
+- Returns quickly (no pipeline processing, no token cost)
 
 ### WebSocket live API
 
@@ -279,8 +314,8 @@ response, exactly like this:
 from cortexa_sdk import CortexaClient
 
 with CortexaClient(api_key="your_api_key") as client:
-    interaction = client.interactions.create(query="What is Machine Learning")
-    print(interaction.content)
+    response = client.interactions.create(query="What is Machine Learning")
+    print(response.response)
 ```
 
 **Before deploying Cortexa Core to production**, update that single
@@ -401,6 +436,12 @@ This enables the live smoke tests for:
 - `tests/test_live.py`
 - `tests/test_live_debug.py`
 - `tests/test_live_ws.py`
+
+To run the skipped mocked HTTP tests explicitly with the live env flag enabled, use:
+
+```bash
+CORTEXA_RUN_LIVE_TESTS=1 uv run pytest tests/test_client.py -s -v
+```
 
 If you want to run only the live WebSocket test file, use:
 

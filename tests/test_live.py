@@ -14,7 +14,7 @@ from cortexa_sdk import CortexaClient
 )
 def test_live_document_lookup():
     with CortexaClient(api_key="test-key") as client:
-        interaction = client.interactions.create(
+        response = client.interactions.create(
             query=(
                 "According to the ICH Q1B photostability document in our knowledge "
                 "base, why must dark controls (protected samples) be placed alongside "
@@ -22,9 +22,10 @@ def test_live_document_lookup():
             )
         )
 
-    assert interaction.content
-    assert interaction.response == interaction.content
+    assert response.response
+    assert isinstance(response.query, str)
+    assert isinstance(response.response, str)
 
-    sys.stdout.write(interaction.content)
+    sys.stdout.write(response.response)
     sys.stdout.write("\n")
     sys.stdout.flush()

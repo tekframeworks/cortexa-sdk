@@ -24,17 +24,19 @@ Purpose:
         - The public API stays as simple as:
 
               with CortexaClient(api_key="your_api_key") as client:
-                  interaction = client.interactions.create(query="...")
-                  print(interaction.content)
+                  response = client.interactions.create(query="What is ML?")
+                  print(response.response)  # "Machine learning is..."
 
 Usage:
     Synchronous:
         with CortexaClient(api_key="sk-...") as client:
-            interaction = client.interactions.create(query="Hello!")
+            response = client.interactions.create(query="What is ML?")
+            print(response.response)
 
     Asynchronous:
         async with AsyncCortexa(api_key="sk-...") as client:
-            interaction = await client.interactions.create(query="Hello!")
+            response = await client.interactions.create(query="What is ML?")
+            print(response.response)
 """
 
 from __future__ import annotations
@@ -46,6 +48,7 @@ from ._base_client import (
     BaseClient,
 )
 from ._live import LiveManager
+from .resources.ping import AsyncPingResource, PingResource
 from .resources.response import AsyncResponseResource, ResponseResource
 
 
@@ -62,14 +65,19 @@ class CortexaClient(BaseClient):
             (connection errors, 429, 5xx). Defaults to 2.
 
     Attributes:
-        interactions: `.interactions.create(...)` -- runs the full Cortexa Core
-            reasoning pipeline (DecisionGate, Router, optional
-            Planner/Collector/Challenger, Composer) and returns the
-            final answer.
+        ping: `.ping()` -- lightweight health check to verify connection
+            with Cortexa Core.
+        interactions: `.interactions.create(query="...")` -- send a query
+            to Cortexa Core and get the final response.
 
     Note:
         There is intentionally no `base_url` argument here. The Cortexa
         Core server address is managed internally by the SDK.
+
+    Example:
+        with CortexaClient(api_key="sk-...") as client:
+            response = client.interactions.create(query="What is ML?")
+            print(response.response)  # "Machine learning is..."
     """
 
     def __init__(
@@ -88,18 +96,26 @@ class CortexaClient(BaseClient):
             max_retries=max_retries,
             **_internal_kwargs,
         )
+        self.ping = PingResource(self)
         self.interactions = ResponseResource(self)
 
 
 class AsyncCortexaClient(AsyncBaseClient):
     """
     Asynchronous client for the Cortexa Core API. Identical interface to
-    `Cortexa`, but every network call must be awaited and the client must
+    `CortexaClient`, but every network call must be awaited and the client must
     be used as an `async with` context manager.
 
     Attributes:
-        interactions: `await .interactions.create(...)` -- see
-            `Cortexa.interactions`.
+        ping: `await .ping()` -- lightweight health check to verify connection
+            with Cortexa Core.
+        interactions: `await .interactions.create(query="...")` -- send a query
+            to Cortexa Core and get the final response (async version).
+
+    Example:
+        async with AsyncCortexaClient(api_key="sk-...") as client:
+            response = await client.interactions.create(query="What is ML?")
+            print(response.response)  # "Machine learning is..."
     """
 
     def __init__(
@@ -118,6 +134,7 @@ class AsyncCortexaClient(AsyncBaseClient):
             max_retries=max_retries,
             **_internal_kwargs,
         )
+        self.ping = AsyncPingResource(self)
         self.interactions = AsyncResponseResource(self)
 
         ws_base = self.base_url.replace("http://", "ws://").replace(
