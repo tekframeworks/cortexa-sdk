@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import asyncio
 import time
+from typing import Any, cast
 
 import httpx
 
@@ -114,14 +115,14 @@ class BaseClient:
             timeout=timeout,
         )
 
-    def _headers(self) -> dict:
+    def _headers(self) -> dict[str, str]:
         return {
             "Authorization": f"Bearer {self.api_key}",
             "Content-Type": "application/json",
             "Accept": "application/json",
         }
 
-    def post(self, path: str, json: dict) -> dict:
+    def post(self, path: str, json: dict[str, Any]) -> dict[str, Any]:
         """
         Sends a POST request with automatic retry on transient failures
         (connection errors, 429, 5xx), using simple exponential backoff.
@@ -148,7 +149,7 @@ class BaseClient:
                 continue
 
             _raise_for_status(resp)
-            return resp.json()  # Success 200 response
+            return cast(dict[str, Any], resp.json())  # Success 200 response
 
         # Should be unreachable, but keeps type checkers happy
         raise last_error or APIConnectionError("Request failed after retries")
@@ -187,14 +188,14 @@ class AsyncBaseClient:
             timeout=timeout,
         )
 
-    def _headers(self) -> dict:
+    def _headers(self) -> dict[str, str]:
         return {
             "Authorization": f"Bearer {self.api_key}",
             "Content-Type": "application/json",
             "Accept": "application/json",
         }
 
-    async def post(self, path: str, json: dict) -> dict:
+    async def post(self, path: str, json: dict[str, Any]) -> dict[str, Any]:
         last_error: Exception | None = None
 
         for attempt in range(self.max_retries + 1):
@@ -217,7 +218,7 @@ class AsyncBaseClient:
                 continue
 
             _raise_for_status(resp)
-            return resp.json() # Success 200 response
+            return cast(dict[str, Any], resp.json())  # Success 200 response
 
         raise last_error or APIConnectionError("Request failed after retries")
 
