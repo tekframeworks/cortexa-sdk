@@ -7,6 +7,12 @@ Purpose:
     /api/core/invoke/stream), new resource files get added here too.
 """
 
+from .ping import AsyncPingResource, PingResource
 from .response import AsyncResponseResource, ResponseResource
 
-__all__ = ["AsyncResponseResource", "ResponseResource"]
+__all__ = [
+    "AsyncPingResource",
+    "AsyncResponseResource",
+    "PingResource",
+    "ResponseResource",
+]

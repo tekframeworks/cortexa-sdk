@@ -34,7 +34,11 @@ def test_live_invoke_debug():
 
     body = resp.json()
     assert isinstance(body, dict)
-    assert any(key in body for key in ("answer", "response", "content"))
+    assert "response" in body
+    assert (
+        body.get("status") in {"completed", "ok", "success", "done"}
+        or "status" not in body
+    )
 
     sys.stdout.write(json.dumps(body, indent=2))
     sys.stdout.write("\n")

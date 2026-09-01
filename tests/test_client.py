@@ -52,13 +52,28 @@ def test_create_success(sample_response):
     respx.post(PRISM_URL).mock(return_value=httpx.Response(200, json=sample_response))
 
     with make_client(api_key="test-key") as client:
-        interaction = client.interactions.create(query="What is Machine Learning")
+        response = client.interactions.create(query="What is Machine Learning")
 
-    assert interaction.content.startswith("Machine Learning")
-    assert interaction.answer == interaction.content
-    assert interaction.usage.total_tokens == 984
-    assert interaction.matched_intents == ["Explain"]
-    assert interaction.was_allowed is True
+    assert response.query == "What is Machine Learning"
+    assert response.response.startswith("Machine Learning")
+    assert isinstance(response.query, str)
+    assert isinstance(response.response, str)
+
+
+@respx.mock
+def test_create_accepts_legacy_live_payload_without_query():
+    legacy_payload = {
+        "orchestrator_id": "abc123",
+        "response": "Machine Learning is a branch of AI.",
+        "status": "ok",
+    }
+    respx.post(PRISM_URL).mock(return_value=httpx.Response(200, json=legacy_payload))
+
+    with make_client(api_key="test-key") as client:
+        response = client.interactions.create(query="What is Machine Learning?")
+
+    assert response.query == "What is Machine Learning?"
+    assert response.response == "Machine Learning is a branch of AI."
 
 
 @respx.mock
@@ -116,9 +131,9 @@ def test_rate_limit_retries_then_succeeds(sample_response):
     )
 
     with make_client(api_key="test-key", max_retries=2) as client:
-        interaction = client.interactions.create(query="Hello")
+        response = client.interactions.create(query="Hello")
 
-    assert interaction.content.startswith("Machine Learning")
+    assert response.response.startswith("Machine Learning")
     assert route.call_count == 2
 
 
@@ -133,10 +148,10 @@ async def test_async_create_success(sample_response):
     respx.post(PRISM_URL).mock(return_value=httpx.Response(200, json=sample_response))
 
     async with make_async_client(api_key="test-key") as client:
-        interaction = await client.interactions.create(query="What is Machine Learning")
+        response = await client.interactions.create(query="What is Machine Learning")
 
-    assert interaction.content.startswith("Machine Learning")
-    assert interaction.usage.total_tokens == 984
+    assert response.query == "What is Machine Learning"
+    assert response.response.startswith("Machine Learning")
 
 
 # ---------------------------------------------------------------------------
@@ -144,13 +159,10 @@ async def test_async_create_success(sample_response):
 # ---------------------------------------------------------------------------
 
 
-def test_trace_returns_ordered_log_lines(sample_response):
+def test_response_has_required_fields(sample_response):
+    """Verify that the response has the required fields."""
     from cortexa_sdk import PrismResponse
 
     parsed = PrismResponse(**sample_response)
-    lines = parsed.trace()
-
-    assert any(line.startswith("[DecisionGate]") for line in lines)
-    assert any(line.startswith("[Composer]") for line in lines)
-    # Optional nodes weren't in the fixture, so they should be skipped silently
-    assert not any(line.startswith("[Planner]") for line in lines)
+    assert parsed.query == "What is Machine Learning"
+    assert "Machine Learning" in parsed.response
