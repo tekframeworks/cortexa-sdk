@@ -109,7 +109,7 @@ Transient failures are handled automatically:
 # Custom retry configuration
 with CortexaClient(
     api_key="your_api_key",
-    max_retries=5  # Retry up to 5 times
+    max_retries=5,  # Retry up to 5 times
 ) as client:
     response = client.interactions.create(query="Your question")
 ```
@@ -145,10 +145,10 @@ response = client.interactions.create(
     query="What is Machine Learning?",
     session_id="conv-123",
     user_id="user-456",
-    trace_id="trace-789"
+    trace_id="trace-789",
 )
-print(response.query)      # Input question
-print(response.response)   # Final answer from core
+print(response.query)  # Input question
+print(response.response)  # Final answer from core
 ```
 
 ### 6. Gemini-style Live WebSocket API
@@ -164,11 +164,12 @@ Bidirectional streaming over persistent WebSocket connections:
 
 ```python
 async with client.live.connect(config=config) as session:
+
     async def receive_messages():
         async for response in session.receive():
             if response.text:
                 print(response.text, end="", flush=True)
-    
+
     receive_task = asyncio.create_task(receive_messages())
     await session.send(input="Your message", end_of_turn=True)
 ```
@@ -187,14 +188,14 @@ response1 = client.interactions.create(
     query="What is ML?",
     session_id="conversation-1",
     user_id="alice",
-    trace_id="trace-abc123"
+    trace_id="trace-abc123",
 )
 
 response2 = client.interactions.create(
     query="Tell me more",
     session_id="conversation-1",  # Same session
-    user_id="alice",              # Same user
-    trace_id="trace-abc124"       # Incrementing trace
+    user_id="alice",  # Same user
+    trace_id="trace-abc124",  # Incrementing trace
 )
 ```
 
@@ -208,8 +209,8 @@ Fine-tune client behavior:
 ```python
 with CortexaClient(
     api_key="your_api_key",
-    timeout=120.0,    # 2 minutes per request
-    max_retries=3     # Retry 3 times on failure
+    timeout=120.0,  # 2 minutes per request
+    max_retries=3,  # Retry 3 times on failure
 ) as client:
     response = client.interactions.create(query="Complex question")
 ```
@@ -592,9 +593,7 @@ Send a query to Cortexa Core and receive a response.
 **Example:**
 ```python
 response = client.interactions.create(
-    query="What is Machine Learning?",
-    session_id="sess-123",
-    user_id="user-456"
+    query="What is Machine Learning?", session_id="sess-123", user_id="user-456"
 )
 print(response.response)  # "Machine learning is..."
 ```
@@ -613,16 +612,16 @@ Establish a persistent WebSocket connection for bidirectional streaming.
 **Example:**
 ```python
 config = LiveConnectConfig(
-    response_modalities=["TEXT"],
-    system_instruction="You are helpful."
+    response_modalities=["TEXT"], system_instruction="You are helpful."
 )
 
 async with client.live.connect(config=config) as session:
+
     async def receive_messages():
         async for response in session.receive():
             if response.text:
                 print(response.text, end="", flush=True)
-    
+
     receive_task = asyncio.create_task(receive_messages())
     await session.send(input="Your message", end_of_turn=True)
     await asyncio.sleep(5)
@@ -1049,8 +1048,8 @@ Now anyone can run `uv add cortexa-sdk`.
 # High-reliability configuration for critical queries
 with CortexaClient(
     api_key="your_api_key",
-    timeout=120.0,      # 2 minute timeout
-    max_retries=5       # Retry up to 5 times
+    timeout=120.0,  # 2 minute timeout
+    max_retries=5,  # Retry up to 5 times
 ) as client:
     response = client.interactions.create(query="Critical query")
 ```
@@ -1080,17 +1079,15 @@ import logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
+
 def traced_query(api_key: str, question: str):
     """Query with distributed tracing."""
     trace_id = str(uuid.uuid4())
     logger.info(f"Starting query with trace_id={trace_id}")
-    
+
     with CortexaClient(api_key=api_key) as client:
-        response = client.interactions.create(
-            query=question,
-            trace_id=trace_id
-        )
-        
+        response = client.interactions.create(query=question, trace_id=trace_id)
+
         logger.info(f"Completed query with trace_id={trace_id}")
         return response.response
 ```
@@ -1162,6 +1159,7 @@ except RateLimitError:
 import asyncio
 from cortexa_sdk import AsyncCortexaClient, APIConnectionError
 
+
 async def test_websocket(api_key: str):
     """Diagnose WebSocket connection issues."""
     try:
@@ -1169,7 +1167,7 @@ async def test_websocket(api_key: str):
             # First verify HTTP connectivity
             await client.ping.ping()
             print("✓ HTTP connectivity OK")
-            
+
             # Then test WebSocket
             config = None  # Minimal config
             async with client.live.connect(config=config) as session:
@@ -1181,6 +1179,7 @@ async def test_websocket(api_key: str):
         print(f"✗ WebSocket connection failed: {e}")
     except Exception as e:
         print(f"✗ Unexpected error: {e}")
+
 
 # Usage
 asyncio.run(test_websocket("your_api_key"))
