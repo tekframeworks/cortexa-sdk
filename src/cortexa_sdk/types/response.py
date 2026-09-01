@@ -273,8 +273,10 @@ class PrismResponse(BaseModel):
         ]
         lines: list[str] = []
         for name, node in nodes:
-            if node is None or not getattr(node, "operations_log", None):
+            if node is None:
                 continue
-            for entry in node.operations_log:
+
+            operations_log = getattr(node, "operations_log", None) or []
+            for entry in operations_log:
                 lines.append(f"[{name}] {entry}")
         return lines
