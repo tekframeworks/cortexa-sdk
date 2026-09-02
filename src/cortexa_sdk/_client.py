@@ -1,45 +1,13 @@
 """
 _client.py
 
-Purpose:
-    Defines the two classes an SDK user actually imports and uses:
-
-        from cortexa_sdk import CortexaClient, AsyncCortexa
-
-    These classes glue together:
-        - The transport layer (_base_client.py) -> handles HTTP + auth + retries
-        - The resource layer (resources/response.py) -> knows the endpoint shape
-
-    DESIGN DECISION -- the Cortexa Core server address is fully hidden:
-    ---------------------------------------------------------------
-    The user only ever provides an `api_key`. There is NO `base_url`
-    parameter on these public classes. The actual server address lives
-    in exactly one place: `CORTEXA_CORE_BASE_URL` in `_base_client.py`.
-
-    This means:
-        - Users can never point the SDK at the wrong server by mistake
-        - If Cortexa Core's URL ever changes, you update ONE constant and
-          every installed copy of the SDK picks it up on next upgrade --
-          no user code changes required
-        - The public API stays as simple as:
-
-              with CortexaClient(api_key="your_api_key") as client:
-                  response = client.interactions.create(query="What is ML?")
-                  print(response.response)  # "Machine learning is..."
-
-Usage:
-    Synchronous:
-        with CortexaClient(api_key="sk-...") as client:
-            response = client.interactions.create(query="What is ML?")
-            print(response.response)
-
-    Asynchronous:
-        async with AsyncCortexa(api_key="sk-...") as client:
-            response = await client.interactions.create(query="What is ML?")
-            print(response.response)
+Public client entry points for Cortexa Core API: CortexaClient and AsyncCortexaClient.
 """
 
 from __future__ import annotations
+
+import os
+from typing import Any
 
 from ._base_client import (
     DEFAULT_MAX_RETRIES,
@@ -47,6 +15,7 @@ from ._base_client import (
     AsyncBaseClient,
     BaseClient,
 )
+from ._exceptions import AuthenticationError
 from ._live import LiveManager
 from .resources.ping import AsyncPingResource, PingResource
 from .resources.response import AsyncResponseResource, ResponseResource
@@ -54,86 +23,72 @@ from .resources.response import AsyncResponseResource, ResponseResource
 
 class CortexaClient(BaseClient):
     """
-    Synchronous client for the Cortexa Core API.
+    Synchronous client for Cortexa Core API.
 
     Args:
-        api_key: Your Cortexa API key, issued by the Cortexa Enterprise
-            system. Sent as `Authorization: Bearer <api_key>` on every
-            request. This is the ONLY thing you need to provide.
-        timeout: Per-request timeout in seconds. Defaults to 60s.
-        max_retries: Number of automatic retries on transient failures
-            (connection errors, 429, 5xx). Defaults to 2.
-
-    Attributes:
-        ping: `.ping()` -- lightweight health check to verify connection
-            with Cortexa Core.
-        interactions: `.interactions.create(query="...")` -- send a query
-            to Cortexa Core and get the final response.
-
-    Note:
-        There is intentionally no `base_url` argument here. The Cortexa
-        Core server address is managed internally by the SDK.
-
-    Example:
-        with CortexaClient(api_key="sk-...") as client:
-            response = client.interactions.create(query="What is ML?")
-            print(response.response)  # "Machine learning is..."
+        api_key: Optional API key. Defaults to CORTEXA_API_KEY environment variable.
+        timeout: Per-request timeout in seconds. Defaults to 60.0s.
+        max_retries: Maximum automatic retries on transient errors. Defaults to 2.
     """
 
     def __init__(
         self,
-        api_key: str,
+        api_key: str | None = None,
+        *,
         timeout: float = DEFAULT_TIMEOUT,
         max_retries: int = DEFAULT_MAX_RETRIES,
-        **_internal_kwargs,
-    ):
-        # _internal_kwargs exists only so tests can pass `_base_url_override`
-        # (see _base_client.py). It is not part of the public API and
-        # should never be used or documented for SDK users.
+        **_internal_kwargs: Any,
+    ) -> None:
+        resolved_api_key = api_key or os.getenv("CORTEXA_API_KEY")
+        if not resolved_api_key:
+            raise AuthenticationError(
+                "API key must be provided or set in the CORTEXA_API_KEY environment variable.",
+                status_code=401,
+            )
+
         super().__init__(
-            api_key=api_key,
+            api_key=resolved_api_key,
             timeout=timeout,
             max_retries=max_retries,
             **_internal_kwargs,
         )
+
         self.ping = PingResource(self)
         self.interactions = ResponseResource(self)
 
 
 class AsyncCortexaClient(AsyncBaseClient):
     """
-    Asynchronous client for the Cortexa Core API. Identical interface to
-    `CortexaClient`, but every network call must be awaited and the client must
-    be used as an `async with` context manager.
+    Asynchronous client for Cortexa Core API.
 
-    Attributes:
-        ping: `await .ping()` -- lightweight health check to verify connection
-            with Cortexa Core.
-        interactions: `await .interactions.create(query="...")` -- send a query
-            to Cortexa Core and get the final response (async version).
-
-    Example:
-        async with AsyncCortexaClient(api_key="sk-...") as client:
-            response = await client.interactions.create(query="What is ML?")
-            print(response.response)  # "Machine learning is..."
+    Args:
+        api_key: Optional API key. Defaults to CORTEXA_API_KEY environment variable.
+        timeout: Per-request timeout in seconds. Defaults to 60.0s.
+        max_retries: Maximum automatic retries on transient errors. Defaults to 2.
     """
 
     def __init__(
         self,
-        api_key: str,
+        api_key: str | None = None,
+        *,
         timeout: float = DEFAULT_TIMEOUT,
         max_retries: int = DEFAULT_MAX_RETRIES,
-        **_internal_kwargs,
-    ):
-        # _internal_kwargs exists only so tests can pass `_base_url_override`
-        # (see _base_client.py). It is not part of the public API and
-        # should never be used or documented for SDK users.
+        **_internal_kwargs: Any,
+    ) -> None:
+        resolved_api_key = api_key or os.getenv("CORTEXA_API_KEY")
+        if not resolved_api_key:
+            raise AuthenticationError(
+                "API key must be provided or set in the CORTEXA_API_KEY environment variable.",
+                status_code=401,
+            )
+
         super().__init__(
-            api_key=api_key,
+            api_key=resolved_api_key,
             timeout=timeout,
             max_retries=max_retries,
             **_internal_kwargs,
         )
+
         self.ping = AsyncPingResource(self)
         self.interactions = AsyncResponseResource(self)
 
@@ -144,4 +99,5 @@ class AsyncCortexaClient(AsyncBaseClient):
         self.live = LiveManager(api_key=self.api_key, ws_url=self._ws_url)
 
 
+# Legacy alias
 AsyncCortexa = AsyncCortexaClient
