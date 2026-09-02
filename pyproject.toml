@@ -17,6 +17,10 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/cortexa_sdk"]
 
+[tool.ruff]
+# Explicitly include Jupyter Notebooks alongside standard Python files
+include = ["*.py", "*.pyi", "*.ipynb"]
+
 [dependency-groups]
 dev = [
     "anyio>=4.0.0",
