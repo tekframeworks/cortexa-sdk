@@ -26,7 +26,7 @@ from ._exceptions import (
     RateLimitError,
 )
 
-DEFAULT_BASE_URL: str = os.getenv("CORTEXA_CORE_BASE_URL", "http://127.0.0.1:8000/")
+DEFAULT_BASE_URL: str = os.getenv("CORTEXA_CORE_BASE_URL", "https://qa.cortexaenterprise.ai")
 DEFAULT_TIMEOUT: float = 60.0
 DEFAULT_MAX_RETRIES: int = 2
 RETRYABLE_STATUS_CODES: set[int] = {429, 500, 502, 503, 504}

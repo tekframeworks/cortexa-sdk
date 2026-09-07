@@ -989,6 +989,11 @@ set the environment flag before invoking pytest:
 ```bash
 CORTEXA_RUN_LIVE_TESTS=1 uv run pytest tests/ -v
 ```
+CMD Testing
+``` 
+set CORTEXA_RUN_LIVE_TESTS=1
+uv run pytest tests/test_live.py -s -v
+```
 
 This enables the live smoke tests for:
 

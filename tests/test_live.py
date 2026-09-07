@@ -21,13 +21,11 @@ from cortexa_sdk import AsyncCortexaClient, CortexaClient
 from cortexa_sdk.resources.response import EntrypointType
 
 LIVE_TEST_REASON: str = "Set CORTEXA_RUN_LIVE_TESTS=1 to run the live integration test."
-BASE_URL: str = os.getenv("CORTEXA_CORE_URL", "http://127.0.0.1:8000")
+BASE_URL: str = os.getenv("CORTEXA_CORE_URL", "https://qa.cortexaenterprise.ai")
 API_KEY: str = os.getenv("CORTEXA_API_KEY", "test-key")
 
 QUERY_TEXT: str = (
-    "According to the ICH Q1B photostability document in our knowledge base, "
-    "why must dark controls (protected samples) be placed alongside the "
-    "authentic sample during light exposure?"
+    "What is ML?"
 )
 
 
