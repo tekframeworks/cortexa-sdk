@@ -54,7 +54,7 @@ def _parse_response(data: dict[str, Any], query: str) -> PrismResponse:
     """Parse JSON response into PrismResponse model with fallback handling."""
     try:
         return PrismResponse.model_validate(data)
-    except ValidationError, ValueError, KeyError, TypeError:
+    except (ValidationError, ValueError, KeyError, TypeError):
         # Fallback for standard or legacy endpoint shapes
         text = data.get("response") or data.get("answer") or data.get("output") or ""
         return PrismResponse(query=data.get("query", query), response=str(text))
