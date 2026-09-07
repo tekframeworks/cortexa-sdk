@@ -12,7 +12,7 @@ Python identifier `cortexa_sdk`:
 from cortexa_sdk import CortexaClient
 
 with CortexaClient(api_key="your_api_key") as client:
-    response = client.interactions.create(query="What is Machine Learning")
+    response = client.interactions.create(query="What is Machine Learning?")
     print(response.response)
 ```
 
