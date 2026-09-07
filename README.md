@@ -9,10 +9,11 @@ Install with `uv add cortexa-sdk`, then import the SDK using the valid
 Python identifier `cortexa_sdk`:
 
 ```python
+import os
 from cortexa_sdk import CortexaClient
 
-with CortexaClient(api_key="your_api_key") as client:
-    response = client.interactions.create(query="What is Machine Learning?")
+with CortexaClient(api_key=os.getenv("CORTEXA_API_KEY", "your_api_key")) as client:
+    response = client.interactions.invoke_prism(query="What is Machine Learning")
     print(response.response)
 ```
 
@@ -988,6 +989,11 @@ set the environment flag before invoking pytest:
 
 ```bash
 CORTEXA_RUN_LIVE_TESTS=1 uv run pytest tests/ -v
+```
+CMD Testing
+``` 
+set CORTEXA_RUN_LIVE_TESTS=1
+uv run pytest tests/test_live.py -s -v
 ```
 
 This enables the live smoke tests for:

@@ -1,10 +1,7 @@
 """
 resources/__init__.py
 
-Purpose:
-    Exposes the resource classes at the `cortexa.resources` package level.
-    As Cortexa Core grows (e.g. adds /api/core/embeddings or
-    /api/core/invoke/stream), new resource files get added here too.
+Exposes resource classes for Cortexa Core API interactions.
 """
 
 from .ping import AsyncPingResource, PingResource

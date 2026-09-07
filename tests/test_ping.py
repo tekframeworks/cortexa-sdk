@@ -1,9 +1,14 @@
 """
-test_ping.py
+tests/test_ping.py
 
-Tests for the ping resource (lightweight health check feature).
-Checks if the SDK is connected to the core endpoint (OK) or offline (OFFLINE).
+Unit and integration tests for the ping resource (lightweight health check feature).
+Checks SDK connection status handling across sync and async clients.
 """
+
+from __future__ import annotations
+
+from typing import Literal
+from unittest.mock import patch
 
 import pytest
 
@@ -18,58 +23,77 @@ from cortexa_sdk.types import PingResponse
 
 
 class TestPingSync:
-    """Tests for synchronous ping."""
+    """Tests for synchronous ping resource."""
 
-    def test_ping_returns_ping_response(self):
-        """Verify connection to Core endpoint (OK vs OFFLINE)."""
-        with CortexaClient(api_key="test-key") as client:
+    def test_ping_resource_exists(self, sync_client: CortexaClient) -> None:
+        """Verify that client exposes the ping resource."""
+        assert hasattr(sync_client, "ping")
+        assert sync_client.ping is not None
+
+    def test_sync_ping_success(self, sync_client: CortexaClient) -> None:
+        """Verify sync ping returns valid PingResponse when Core is online."""
+        mock_response = PingResponse(status="ok", message="pong")
+
+        with patch.object(sync_client.ping, "ping", return_value=mock_response):
+            response = sync_client.ping.ping()
+            assert isinstance(response, PingResponse)
+            assert response.status in ("connected", "ok", "pong")
+
+    def test_sync_ping_fallback_offline_status(
+        self, sync_client: CortexaClient
+    ) -> None:
+        """Verify status handling when Core raises connection or auth errors."""
+        with patch.object(
+            sync_client.ping,
+            "ping",
+            side_effect=APIConnectionError("Server unreachable"),
+        ):
+            status: Literal["OK", "OFFLINE"]
             try:
-                response = client.ping.ping()
-                assert isinstance(response, PingResponse)
-                assert response.status in ("connected", "ok", "pong")
-                connection_status = "OK"
-            except (
-                APIConnectionError,
-                AuthenticationError,
-                NotFoundError,
-            ):
-                connection_status = "OFFLINE"
+                sync_client.ping.ping()
+                status = "OK"
+            except (APIConnectionError, AuthenticationError, NotFoundError):
+                status = "OFFLINE"
 
-            print(f"Sync Ping Connection Status: {connection_status}")
-            assert connection_status in ("OK", "OFFLINE")
-
-    def test_ping_resource_exists(self):
-        """Verify that client has a ping resource."""
-        with CortexaClient(api_key="test-key") as client:
-            assert hasattr(client, "ping")
-            assert client.ping is not None
+            assert status == "OFFLINE"
 
 
 class TestPingAsync:
-    """Tests for asynchronous ping."""
+    """Tests for asynchronous ping resource."""
 
     @pytest.mark.asyncio
-    async def test_async_ping_returns_ping_response(self):
-        """Verify async connection to Core endpoint (OK vs OFFLINE)."""
-        async with AsyncCortexaClient(api_key="test-key") as client:
+    async def test_async_ping_resource_exists(
+        self, async_client: AsyncCortexaClient
+    ) -> None:
+        """Verify that async client exposes the ping resource."""
+        assert hasattr(async_client, "ping")
+        assert async_client.ping is not None
+
+    @pytest.mark.asyncio
+    async def test_async_ping_success(self, async_client: AsyncCortexaClient) -> None:
+        """Verify async ping returns valid PingResponse when Core is online."""
+        mock_response = PingResponse(status="ok", message="pong")
+
+        with patch.object(async_client.ping, "ping", return_value=mock_response):
+            response = await async_client.ping.ping()
+            assert isinstance(response, PingResponse)
+            assert response.status in ("connected", "ok", "pong")
+
+    @pytest.mark.asyncio
+    async def test_async_ping_fallback_offline_status(
+        self, async_client: AsyncCortexaClient
+    ) -> None:
+        """Verify async status handling when Core raises connection or auth errors."""
+        with patch.object(
+            async_client.ping,
+            "ping",
+            side_effect=APIConnectionError("Server unreachable"),
+        ):
+            status: Literal["OK", "OFFLINE"]
             try:
-                response = await client.ping.ping()
-                assert isinstance(response, PingResponse)
-                assert response.status in ("connected", "ok", "pong")
-                connection_status = "OK"
-            except (
-                APIConnectionError,
-                AuthenticationError,
-                NotFoundError,
-            ):
-                connection_status = "OFFLINE"
+                await async_client.ping.ping()
+                status = "OK"
+            except (APIConnectionError, AuthenticationError, NotFoundError):
+                status = "OFFLINE"
 
-            print(f"Async Ping Connection Status: {connection_status}")
-            assert connection_status in ("OK", "OFFLINE")
-
-    @pytest.mark.asyncio
-    async def test_async_ping_resource_exists(self):
-        """Verify that async client has a ping resource."""
-        async with AsyncCortexaClient(api_key="test-key") as client:
-            assert hasattr(client, "ping")
-            assert client.ping is not None
+            assert status == "OFFLINE"

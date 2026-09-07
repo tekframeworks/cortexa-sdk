@@ -1,21 +1,12 @@
 """
-cortexa/__init__.py
+cortexa_sdk
 
-Purpose:
-    This is the "front door" of the package. Everything an SDK user should
-    be able to import directly from `cortexa` (instead of digging into
-    submodules) gets re-exported here:
-
-        from cortexa_sdk import CortexaClient, AsyncCortexa, AuthenticationError
-
-    This is exactly the same pattern used by the official `openai` package.
+Public entry points and types for the Cortexa Core Python SDK.
 """
 
-from ._client import AsyncCortexaClient, CortexaClient
-from ._version import __version__
+from __future__ import annotations
 
-Cortexa = CortexaClient
-AsyncCortexa = AsyncCortexaClient
+from ._client import AsyncCortexaClient, CortexaClient
 from ._exceptions import (
     APIConnectionError,
     APIStatusError,
@@ -27,9 +18,14 @@ from ._exceptions import (
     PermissionDeniedError,
     RateLimitError,
 )
+from ._version import __version__
 from .types.live import LiveConnectConfig, LiveServerContent, LiveServerResponse
 from .types.request import PrismRequest, SessionMetadata
 from .types.response import PrismResponse
+
+# Convenience Aliases
+Cortexa = CortexaClient
+AsyncCortexa = AsyncCortexaClient
 
 __all__ = [
     "APIConnectionError",
