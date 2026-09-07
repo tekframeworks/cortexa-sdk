@@ -52,7 +52,7 @@ class TestPingSync:
             try:
                 sync_client.ping.ping()
                 status = "OK"
-            except APIConnectionError, AuthenticationError, NotFoundError:
+            except (APIConnectionError, AuthenticationError, NotFoundError):
                 status = "OFFLINE"
 
             assert status == "OFFLINE"
@@ -93,7 +93,7 @@ class TestPingAsync:
             try:
                 await async_client.ping.ping()
                 status = "OK"
-            except APIConnectionError, AuthenticationError, NotFoundError:
+            except (APIConnectionError, AuthenticationError, NotFoundError):
                 status = "OFFLINE"
 
             assert status == "OFFLINE"

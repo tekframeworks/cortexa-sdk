@@ -9,6 +9,7 @@ Install with `uv add cortexa-sdk`, then import the SDK using the valid
 Python identifier `cortexa_sdk`:
 
 ```python
+import os
 from cortexa_sdk import CortexaClient
 
 with CortexaClient(api_key="your_api_key") as client:

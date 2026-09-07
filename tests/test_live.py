@@ -24,9 +24,7 @@ LIVE_TEST_REASON: str = "Set CORTEXA_RUN_LIVE_TESTS=1 to run the live integratio
 BASE_URL: str = os.getenv("CORTEXA_CORE_URL", "https://qa.cortexaenterprise.ai")
 API_KEY: str = os.getenv("CORTEXA_API_KEY", "test-key")
 
-QUERY_TEXT: str = (
-    "What is ML?"
-)
+QUERY_TEXT: str = "What is ML?"
 
 
 @pytest.mark.skipif(
