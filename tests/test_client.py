@@ -2,7 +2,7 @@
 tests/test_client.py
 
 Unit and integration test suite for Cortexa synchronous and asynchronous clients using respx.
-Tests routing via entrypoint="invoke" and entrypoint="invoke_prism".
+Tests unified routing via /api/core/invoke-prism for both entrypoints.
 
 Run with:
     pytest tests/ -v
@@ -24,7 +24,8 @@ from cortexa_sdk import (
 )
 
 BASE_URL = "http://127.0.0.1:8000"
-INVOKE_URL = f"{BASE_URL}/api/core/invoke"
+# Both standard invoke and invoke_prism route to the prism endpoint due to backend limitations
+INVOKE_URL = f"{BASE_URL}/api/core/invoke-prism"
 INVOKE_PRISM_URL = f"{BASE_URL}/api/core/invoke-prism"
 ANY_INVOKE_PATTERN = re.compile(rf"^{re.escape(BASE_URL)}/api/core/invoke(-prism)?$")
 
@@ -93,7 +94,7 @@ def test_create_entrypoint_routing(sample_response, entrypoint, expected_url):
 
 @respx.mock
 def test_create_default_entrypoint_is_invoke(sample_response):
-    """Verifies that omitted entrypoint defaults to 'invoke' route."""
+    """Verifies that omitted entrypoint defaults to 'invoke' route (unified to invoke-prism)."""
     route = respx.post(INVOKE_URL).mock(
         return_value=httpx.Response(200, json=sample_response)
     )
@@ -109,7 +110,6 @@ def test_create_default_entrypoint_is_invoke(sample_response):
 @respx.mock
 def test_both_entrypoints_mocked_simultaneously(sample_response):
     """Verifies that both entrypoints can respond in the same session."""
-    respx.post(INVOKE_URL).mock(return_value=httpx.Response(200, json=sample_response))
     respx.post(INVOKE_PRISM_URL).mock(
         return_value=httpx.Response(200, json=sample_response)
     )

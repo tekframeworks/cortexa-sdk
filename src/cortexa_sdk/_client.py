@@ -92,10 +92,8 @@ class AsyncCortexaClient(AsyncBaseClient):
         self.ping = AsyncPingResource(self)
         self.interactions = AsyncResponseResource(self)
 
-        ws_base = self.base_url.replace("http://", "ws://").replace(
-            "https://", "wss://"
-        )
-        self._ws_url = f"{ws_base.rstrip('/')}/api/core/ws"
+        # Utilize the ws_base_url property from AsyncBaseClient
+        self._ws_url = f"{self.ws_base_url}/api/core/ws"
         self.live = LiveManager(api_key=self.api_key, ws_url=self._ws_url)
 
 

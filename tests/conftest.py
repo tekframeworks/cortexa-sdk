@@ -2,21 +2,47 @@
 tests/conftest.py
 
 Shared pytest fixtures across the test suite for the Cortexa SDK.
+Automatically falls back to localhost if the QA environment is offline.
 """
 
 from __future__ import annotations
 
 import copy
+import os
 from typing import Any
 
+import httpx
 import pytest
 
 from cortexa_sdk import AsyncCortexaClient, CortexaClient
 
-TEST_API_KEY: str = "test_cortexa_key_12345"
-TEST_BASE_URL: str = "http://127.0.0.1:8000"
+PRIMARY_QA_URL: str = "https://qa.cortexaenterprise.ai"
+LOCAL_URL: str = "http://127.0.0.1:8000"
 
-TEST_INVOKE_URL: str = f"{TEST_BASE_URL}/api/core/invoke"
+
+def _resolve_test_base_url() -> str:
+    """Check QA environment first; fall back to local if offline."""
+    env_override = os.getenv("CORTEXA_CORE_BASE_URL")
+    if env_override:
+        return env_override
+
+    try:
+        response = httpx.post(f"{PRIMARY_QA_URL}/api/core/ping", json={}, timeout=2.0)
+        if response.status_code < 500:
+            return PRIMARY_QA_URL
+    except Exception:  # noqa: BLE001
+        print(
+            f"\n[Cortexa SDK Tests] Primary environment ({PRIMARY_QA_URL}) is offline. "
+            f"Falling back to local development server ({LOCAL_URL})."
+        )
+
+    return LOCAL_URL
+
+
+TEST_BASE_URL: str = _resolve_test_base_url()
+
+# Both standard invoke and invoke_prism route to the prism endpoint due to backend limitations
+TEST_INVOKE_URL: str = f"{TEST_BASE_URL}/api/core/invoke-prism"
 TEST_INVOKE_PRISM_URL: str = f"{TEST_BASE_URL}/api/core/invoke-prism"
 
 SAMPLE_RESPONSE: dict[str, Any] = {
@@ -26,6 +52,15 @@ SAMPLE_RESPONSE: dict[str, Any] = {
         " enables systems to learn and improve from experience without being"
         " explicitly programmed."
     ),
+    "ai_metadata": None,
+    "decision_gate": None,
+    "intent_classifier": None,
+    "workload_classifier": None,
+    "collector": None,
+    "challenger": None,
+    "planner": None,
+    "communicator": None,
+    "composer": None,
 }
 
 
@@ -38,10 +73,14 @@ def sample_response() -> dict[str, Any]:
 @pytest.fixture
 def sync_client() -> CortexaClient:
     """Returns a pre-configured synchronous Cortexa client for unit tests."""
-    return CortexaClient(api_key=TEST_API_KEY, _base_url_override=TEST_BASE_URL)
+    return CortexaClient(
+        api_key="test_cortexa_key_12345", _base_url_override=TEST_BASE_URL
+    )
 
 
 @pytest.fixture
 def async_client() -> AsyncCortexaClient:
     """Returns a pre-configured asynchronous Cortexa client for unit tests."""
-    return AsyncCortexaClient(api_key=TEST_API_KEY, _base_url_override=TEST_BASE_URL)
+    return AsyncCortexaClient(
+        api_key="test_cortexa_key_12345", _base_url_override=TEST_BASE_URL
+    )

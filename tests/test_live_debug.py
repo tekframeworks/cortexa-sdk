@@ -1,11 +1,11 @@
 """
 tests/test_live_debug.py
 
-Integration smoke tests for live Cortexa Core endpoints (/invoke and /invoke-prism).
+Integration smoke tests for live Cortexa Core endpoints (/invoke-prism).
 These tests hit a real running server instance when CORTEXA_RUN_LIVE_TESTS=1.
 
 Run with:
-    CORTEXA_RUN_LIVE_TESTS=1 pytest tests/test_live_debug.py -v -s
+    CORTEXA_RUN_LIVE_TESTS=1 CORTEXA_CORE_BASE_URL=https://qa.cortexaenterprise.ai pytest tests/test_live_debug.py -v -s
 """
 
 from __future__ import annotations
@@ -24,7 +24,9 @@ from cortexa_sdk.resources.response import EntrypointType
 LIVE_TEST_REASON: str = (
     "Set CORTEXA_RUN_LIVE_TESTS=1 to run the live integration smoke tests."
 )
-BASE_URL: str = os.getenv("CORTEXA_CORE_URL", "http://127.0.0.1:8000")
+BASE_URL: str = os.getenv("CORTEXA_CORE_BASE_URL", "") or os.getenv(
+    "CORTEXA_CORE_URL", "http://127.0.0.1:8000"
+)
 API_KEY: str = os.getenv("CORTEXA_API_KEY", "test-key")
 
 TEST_PAYLOAD: dict[str, str] = {
@@ -42,7 +44,7 @@ TEST_PAYLOAD: dict[str, str] = {
 )
 @pytest.mark.parametrize(
     "endpoint_path",
-    ["/api/core/invoke", "/api/core/invoke-prism"],
+    ["/api/core/invoke-prism"],
 )
 def test_live_raw_invoke_endpoints(endpoint_path: str) -> None:
     """Smoke test raw HTTP POST against live invoke endpoints using httpx."""

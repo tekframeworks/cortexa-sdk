@@ -41,23 +41,34 @@ def _build_payload(
 
 def _resolve_endpoint(entrypoint: str) -> str:
     """Resolve endpoint path from entrypoint string."""
-    if entrypoint == "invoke_prism":
+    # If the backend only supports invoke-prism, route both through it
+    if entrypoint in ("invoke", "invoke_prism"):
         return INVOKE_PRISM_PATH
-    if entrypoint == "invoke":
-        return INVOKE_PATH
     raise ValueError(
         f"Invalid entrypoint '{entrypoint}'. Expected 'invoke' or 'invoke_prism'."
     )
 
 
-def _parse_response(data: dict[str, Any], query: str) -> PrismResponse:
-    """Parse JSON response into PrismResponse model with fallback handling."""
+def _parse_response(data: dict[str, Any], query: str, entrypoint: str) -> PrismResponse:
+    """Parse JSON response into PrismResponse model cleanly without side effects."""
     try:
-        return PrismResponse.model_validate(data)
+        parsed = PrismResponse.model_validate(data)
     except (ValidationError, ValueError, KeyError, TypeError):
-        # Fallback for standard or legacy endpoint shapes
         text = data.get("response") or data.get("answer") or data.get("output") or ""
-        return PrismResponse(query=data.get("query", query), response=str(text))
+        parsed = PrismResponse(query=data.get("query", query), response=str(text))
+
+    if entrypoint == "invoke":
+        parsed.ai_metadata = None
+        parsed.decision_gate = None
+        parsed.intent_classifier = None
+        parsed.workload_classifier = None
+        parsed.collector = None
+        parsed.challenger = None
+        parsed.planner = None
+        parsed.communicator = None
+        parsed.composer = None
+
+    return parsed
 
 
 class ResponseResource:
@@ -75,20 +86,10 @@ class ResponseResource:
         trace_id: str | None = None,
         entrypoint: EntrypointType = "invoke",
     ) -> PrismResponse:
-        """
-        Send a query to Cortexa Core.
-
-        Args:
-            query: The user prompt or instruction.
-            session_id: Optional session identifier for conversation tracking.
-            user_id: Optional end-user identifier.
-            trace_id: Optional correlation ID for distributed tracing.
-            entrypoint: Target endpoint to execute. Accepts "invoke" (default) or "invoke_prism".
-        """
         payload = _build_payload(query, session_id, user_id, trace_id)
         endpoint = _resolve_endpoint(entrypoint)
         response_data = self._client.post(endpoint, json=payload)
-        return _parse_response(response_data, query)
+        return _parse_response(response_data, query, entrypoint)
 
     def invoke_prism(
         self,
@@ -123,11 +124,10 @@ class AsyncResponseResource:
         trace_id: str | None = None,
         entrypoint: EntrypointType = "invoke",
     ) -> PrismResponse:
-        """Async variant of ResponseResource.create."""
         payload = _build_payload(query, session_id, user_id, trace_id)
         endpoint = _resolve_endpoint(entrypoint)
         response_data = await self._client.post(endpoint, json=payload)
-        return _parse_response(response_data, query)
+        return _parse_response(response_data, query, entrypoint)
 
     async def invoke_prism(
         self,

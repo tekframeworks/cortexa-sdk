@@ -84,6 +84,15 @@ class BaseClient:
             timeout=timeout,
         )
 
+    @property
+    def ws_base_url(self) -> str:
+        """Derive WebSocket base URL (ws:// or wss://) from HTTP base URL."""
+        if self.base_url.startswith("https://"):
+            return "wss://" + self.base_url[8:]
+        if self.base_url.startswith("http://"):
+            return "ws://" + self.base_url[7:]
+        return f"wss://{self.base_url}"
+
     def post(self, path: str, json: dict[str, Any]) -> dict[str, Any]:
         """Send POST request with exponential backoff for retriable failures."""
         last_error: Exception | None = None
@@ -151,6 +160,15 @@ class AsyncBaseClient:
             },
             timeout=timeout,
         )
+
+    @property
+    def ws_base_url(self) -> str:
+        """Derive WebSocket base URL (ws:// or wss://) from HTTP base URL."""
+        if self.base_url.startswith("https://"):
+            return "wss://" + self.base_url[8:]
+        if self.base_url.startswith("http://"):
+            return "ws://" + self.base_url[7:]
+        return f"wss://{self.base_url}"
 
     async def post(self, path: str, json: dict[str, Any]) -> dict[str, Any]:
         """Send async POST request with exponential backoff for retriable failures."""
