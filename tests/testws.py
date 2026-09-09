@@ -1,6 +1,7 @@
 import asyncio
 import os
 import time
+
 from cortexa_sdk import CortexaClient
 from cortexa_sdk._live import LiveContextManager
 from cortexa_sdk.types.live import LiveConnectConfig
@@ -15,7 +16,7 @@ QUERY_TEXT = (
 
 
 async def run_websocket_demo():
-    print(" 2. WEBSOCKET Response\\")
+    print(" 2. WEBSOCKET Response")
     print("==================================================")
 
     config = LiveConnectConfig(response_modalities=["TEXT"])
@@ -40,7 +41,13 @@ async def run_websocket_demo():
                         break
             except asyncio.CancelledError:
                 pass
-            except Exception as e:
+            except (
+                ConnectionError,
+                TimeoutError,
+                OSError,
+                ValueError,
+                RuntimeError,
+            ) as e:
                 print(f"\n[Error in receive stream]: {e}")
 
         receive_task = asyncio.create_task(receive_messages())
@@ -57,12 +64,12 @@ async def run_websocket_demo():
         await asyncio.gather(receive_task, return_exceptions=True)
 
     elapsed_time = time.perf_counter() - start_time
-    print(f"\n\n--- WebSocket Turn Complete ---")
+    print("\n\n--- WebSocket Turn Complete ---")
     print(f"Total Execution Time: {elapsed_time:.3f} seconds\n")
 
 
 def run_sync_demo():
-    print(" 1. REST Response)")
+    print(" 1. REST Response")
     print("==================================================")
 
     start_time = time.perf_counter()
