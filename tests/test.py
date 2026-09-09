@@ -13,6 +13,4 @@ with CortexaClient(api_key=API_KEY) as client:
         query=QUERY_TEXT,
         entrypoint="invoke_prism",
     )
-
-    # Printing the object directly triggers the SDK's built-in JSON formatter (__str__)
-    print(response)
+print(response)

@@ -1,6 +1,6 @@
 import asyncio
 import os
-
+import time
 from cortexa_sdk import CortexaClient
 from cortexa_sdk._live import LiveContextManager
 from cortexa_sdk.types.live import LiveConnectConfig
@@ -15,12 +15,13 @@ QUERY_TEXT = (
 
 
 async def run_websocket_demo():
-    print("==================================================")
-    print(" 2. RUNNING WEBSOCKET LIVE API INTERACTION (LOCAL)")
+    print(" 2. WEBSOCKET Response\\")
     print("==================================================")
 
     config = LiveConnectConfig(response_modalities=["TEXT"])
     turn_done_event = asyncio.Event()
+
+    start_time = time.perf_counter()
 
     async with LiveContextManager(
         ws_url=LOCAL_WS_URL, api_key=API_KEY, config=config
@@ -35,10 +36,12 @@ async def run_websocket_demo():
                     if getattr(response, "server_content", None) and getattr(
                         response.server_content, "turn_complete", False
                     ):
-                        print("\n\n--- Turn Complete ---")
                         turn_done_event.set()
+                        break
             except asyncio.CancelledError:
                 pass
+            except Exception as e:
+                print(f"\n[Error in receive stream]: {e}")
 
         receive_task = asyncio.create_task(receive_messages())
 
@@ -53,24 +56,30 @@ async def run_websocket_demo():
         receive_task.cancel()
         await asyncio.gather(receive_task, return_exceptions=True)
 
+    elapsed_time = time.perf_counter() - start_time
+    print(f"\n\n--- WebSocket Turn Complete ---")
+    print(f"Total Execution Time: {elapsed_time:.3f} seconds\n")
+
 
 def run_sync_demo():
-    print("==================================================")
-    print(" 1. RUNNING SYNCHRONOUS CLIENT INTERACTION (REST)")
+    print(" 1. REST Response)")
     print("==================================================")
 
+    start_time = time.perf_counter()
     with CortexaClient(api_key=API_KEY) as client:
         response = client.interactions.create(
             query=QUERY_TEXT,
             entrypoint="invoke",
         )
+    elapsed_time = time.perf_counter() - start_time
 
-        print(f"Query   : {response.query}\n")
-        print(f"Response:\n{response.response}\n")
+    print(f"Query   : {response.query}")
+    print(f"Response:\n{response.response}")
+    print(f"Total Execution Time: {elapsed_time:.3f} seconds\n")
 
 
 async def main():
-    run_sync_demo()
+    await asyncio.to_thread(run_sync_demo)
     await run_websocket_demo()
 
 
