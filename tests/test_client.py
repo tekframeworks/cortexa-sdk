@@ -32,9 +32,7 @@ INVOKE_PRISM_PATH = "/api/core/prism-event"
 
 INVOKE_URL = f"{BASE_URL}{INVOKE_PATH}"
 INVOKE_PRISM_URL = f"{BASE_URL}{INVOKE_PRISM_PATH}"
-ANY_INVOKE_PATTERN = re.compile(
-    rf"^{re.escape(BASE_URL)}/api/core/(event|prism-event)$"
-)
+ANY_INVOKE_PATTERN = re.compile(rf"^{re.escape(BASE_URL)}/api/core/(event|prism-event)$")
 
 DEFAULT_APP_ID = "61d2fe2d-d471-4573-81ac-26df3eca2d8a"
 DEFAULT_CLIENT_SECRET = "386486bd-19e7-41c5-b699-f502dfbb5fb4"
@@ -55,23 +53,22 @@ def make_async_client(**kwargs) -> AsyncCortexaClient:
 # ---------------------------------------------------------------------------
 
 
-@respx.mock
 def test_client_missing_api_key_raises_auth_error(monkeypatch):
-    """Ensures AuthenticationError is raised if no API key is provided or present in env."""
+    """Ensures AuthenticationError is raised if no App ID/credentials are provided or present in env."""
     monkeypatch.delenv("CORTEXA_API_KEY", raising=False)
-    respx.post(url__regex=ANY_INVOKE_PATTERN).mock(
-        return_value=httpx.Response(401, json={"detail": "API key must be provided"})
-    )
-    client = CortexaClient(
-        _base_url_override=BASE_URL,
-        app_id="",
-        client_secret=DEFAULT_CLIENT_SECRET,
-        api_key=None,
-    )
+    monkeypatch.delenv("CORTEXA_APP_ID", raising=False)
+    monkeypatch.delenv("CORTEXA_CLIENT_SECRET", raising=False)
+
     with pytest.raises(AuthenticationError) as exc_info:
-        client.interactions.create(query="Hello")
+        CortexaClient(
+            _base_url_override=BASE_URL,
+            app_id="",
+            client_secret="",
+            api_key=None,
+        )
 
     assert exc_info.value.status_code == 401
+    assert "App ID and Client Secret must be provided" in str(exc_info.value)
 
 
 def test_client_reads_api_key_from_env(monkeypatch):
@@ -134,7 +131,9 @@ def test_create_default_entrypoint_is_invoke(sample_response):
 @respx.mock
 def test_both_entrypoints_mocked_simultaneously(sample_response):
     """Verifies that both entrypoints can respond in the same session."""
-    respx.post(INVOKE_URL).mock(return_value=httpx.Response(200, json=sample_response))
+    respx.post(INVOKE_URL).mock(
+        return_value=httpx.Response(200, json=sample_response)
+    )
     respx.post(INVOKE_PRISM_URL).mock(
         return_value=httpx.Response(200, json=sample_response)
     )
