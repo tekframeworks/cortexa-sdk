@@ -133,9 +133,7 @@ def test_create_default_entrypoint_is_invoke(sample_response):
 @respx.mock
 def test_both_entrypoints_mocked_simultaneously(sample_response):
     """Verifies that both entrypoints can respond in the same session."""
-    respx.post(INVOKE_URL).mock(
-        return_value=httpx.Response(200, json=sample_response)
-    )
+    respx.post(INVOKE_URL).mock(return_value=httpx.Response(200, json=sample_response))
     respx.post(INVOKE_PRISM_URL).mock(
         return_value=httpx.Response(200, json=sample_response)
     )
