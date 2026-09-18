@@ -1,21 +1,38 @@
+"""
+tests/test_sdk_websocket.py
+
+Integration test verifying Cortexa Enterprise SDK REST and WebSocket streaming interactions.
+"""
+
+from __future__ import annotations
+
 import asyncio
 import os
 import time
 
-from cortexa_sdk import CortexaClient
-from cortexa_sdk._live import LiveContextManager
-from cortexa_sdk.types.live import LiveConnectConfig
+from dotenv import load_dotenv
 
-API_KEY = os.getenv("CORTEXA_API_KEY", "test-key")
-LOCAL_WS_URL = "ws://127.0.0.1:8000/api/core/ws"
-QUERY_TEXT = (
+from cortexa_enterprise_sdk import CortexaClient
+from cortexa_enterprise_sdk._live import LiveContextManager
+from cortexa_enterprise_sdk.types.live import LiveConnectConfig
+
+# Load variables from .env file
+load_dotenv()
+
+API_KEY: str = os.getenv("CORTEXA_API_KEY", "test-key")
+APP_ID: str = os.getenv("CORTEXA_APP_ID", "61d2fe2d-d471-4573-81ac-26df3eca2d8a")
+CLIENT_SECRET: str = os.getenv(
+    "CORTEXA_CLIENT_SECRET", "386486bd-19e7-41c5-b699-f502dfbb5fb4"
+)
+LOCAL_WS_URL: str = "ws://127.0.0.1:8000/api/core/ws"
+QUERY_TEXT: str = (
     "According to the ICH Q1B photostability document in our knowledge base, "
     "why must dark controls (protected samples) be placed alongside the authentic "
     "sample during light exposure?"
 )
 
 
-async def run_websocket_demo():
+async def run_websocket_demo() -> None:
     print(" 2. WEBSOCKET Response")
     print("==================================================")
 
@@ -25,10 +42,13 @@ async def run_websocket_demo():
     start_time = time.perf_counter()
 
     async with LiveContextManager(
-        ws_url=LOCAL_WS_URL, api_key=API_KEY, config=config
+        ws_url=LOCAL_WS_URL,
+        app_id=APP_ID,
+        client_secret=CLIENT_SECRET,
+        config=config,
     ) as session:
 
-        async def receive_messages():
+        async def receive_messages() -> None:
             try:
                 async for response in session.receive():
                     if getattr(response, "text", None):
@@ -68,15 +88,19 @@ async def run_websocket_demo():
     print(f"Total Execution Time: {elapsed_time:.3f} seconds\n")
 
 
-def run_sync_demo():
+def run_sync_demo() -> None:
     print(" 1. REST Response")
     print("==================================================")
 
     start_time = time.perf_counter()
-    with CortexaClient(api_key=API_KEY) as client:
+    with CortexaClient(
+        api_key=API_KEY,
+        app_id=APP_ID,
+        client_secret=CLIENT_SECRET,
+    ) as client:
         response = client.interactions.create(
             query=QUERY_TEXT,
-            entrypoint="invoke",
+            entrypoint="event",
         )
     elapsed_time = time.perf_counter() - start_time
 
@@ -85,7 +109,7 @@ def run_sync_demo():
     print(f"Total Execution Time: {elapsed_time:.3f} seconds\n")
 
 
-async def main():
+async def main() -> None:
     await asyncio.to_thread(run_sync_demo)
     await run_websocket_demo()
 

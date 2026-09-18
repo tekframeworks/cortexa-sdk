@@ -26,9 +26,7 @@ from ._exceptions import (
     RateLimitError,
 )
 
-DEFAULT_BASE_URL: str = os.getenv(
-    "CORTEXA_CORE_BASE_URL", "https://qa.cortexaenterprise.ai"
-)
+DEFAULT_BASE_URL: str = os.getenv("CORTEXA_CORE_BASE_URL", "")
 DEFAULT_TIMEOUT: float = 60.0
 DEFAULT_MAX_RETRIES: int = 2
 RETRYABLE_STATUS_CODES: set[int] = {429, 500, 502, 503, 504}
@@ -43,10 +41,12 @@ def _raise_for_status(resp: httpx.Response) -> None:
     status = resp.status_code
 
     if status == 401:
-        raise AuthenticationError("Invalid or missing API key", status, body)
+        raise AuthenticationError(
+            "Invalid or missing App ID or client secret", status, body
+        )
     if status == 403:
         raise PermissionDeniedError(
-            "API key unauthorized for this action", status, body
+            "Credentials unauthorized for this action", status, body
         )
     if status == 404:
         raise NotFoundError("Requested resource not found", status, body)
@@ -61,23 +61,32 @@ def _raise_for_status(resp: httpx.Response) -> None:
 
 
 class BaseClient:
-    """Synchronous HTTP transport for Cortexa SDK clients."""
+    """Synchronous HTTP transport for Cortexa Enterprise SDK clients."""
 
     def __init__(
         self,
-        api_key: str,
+        app_id: str | None = None,
+        client_secret: str | None = None,
         *,
         timeout: float = DEFAULT_TIMEOUT,
         max_retries: int = DEFAULT_MAX_RETRIES,
         _base_url_override: str | None = None,
     ) -> None:
-        self.api_key = api_key
+        self.app_id = app_id or os.getenv("CORTEXA_APP_ID", "")
+        self.client_secret = client_secret or os.getenv("CORTEXA_CLIENT_SECRET", "")
+
+        if not self.app_id or not self.client_secret:
+            raise AuthenticationError(
+                "App ID and Client Secret must be provided or set via CORTEXA_APP_ID and CORTEXA_CLIENT_SECRET environment variables."
+            )
+
         self.base_url = (_base_url_override or DEFAULT_BASE_URL).rstrip("/")
         self.max_retries = max_retries
         self._client = httpx.Client(
             base_url=self.base_url,
             headers={
-                "Authorization": f"Bearer {self.api_key}",
+                "App-ID": self.app_id,
+                "Client-Secret": self.client_secret,
                 "Content-Type": "application/json",
                 "Accept": "application/json",
             },
@@ -138,23 +147,32 @@ class BaseClient:
 
 
 class AsyncBaseClient:
-    """Asynchronous HTTP transport for Cortexa SDK clients."""
+    """Asynchronous HTTP transport for Cortexa Enterprise SDK clients."""
 
     def __init__(
         self,
-        api_key: str,
+        app_id: str | None = None,
+        client_secret: str | None = None,
         *,
         timeout: float = DEFAULT_TIMEOUT,
         max_retries: int = DEFAULT_MAX_RETRIES,
         _base_url_override: str | None = None,
     ) -> None:
-        self.api_key = api_key
+        self.app_id = app_id or os.getenv("CORTEXA_APP_ID", "")
+        self.client_secret = client_secret or os.getenv("CORTEXA_CLIENT_SECRET", "")
+
+        if not self.app_id or not self.client_secret:
+            raise AuthenticationError(
+                "App ID and Client Secret must be provided or set via CORTEXA_APP_ID and CORTEXA_CLIENT_SECRET environment variables."
+            )
+
         self.base_url = (_base_url_override or DEFAULT_BASE_URL).rstrip("/")
         self.max_retries = max_retries
         self._client = httpx.AsyncClient(
             base_url=self.base_url,
             headers={
-                "Authorization": f"Bearer {self.api_key}",
+                "App-ID": self.app_id,
+                "Client-Secret": self.client_secret,
                 "Content-Type": "application/json",
                 "Accept": "application/json",
             },

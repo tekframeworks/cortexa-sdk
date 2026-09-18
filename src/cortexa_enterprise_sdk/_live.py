@@ -1,7 +1,7 @@
 """
 _live.py
 
-Bidirectional, real-time WebSocket connection management for live sessions.
+Bidirectional, real-time WebSocket connection management for live sessions using App ID and Client Secret headers.
 """
 
 from __future__ import annotations
@@ -86,11 +86,13 @@ class LiveContextManager:
     def __init__(
         self,
         ws_url: str,
-        api_key: str,
+        app_id: str,
+        client_secret: str,
         config: LiveConnectConfig | None = None,
     ) -> None:
         self.ws_url = ws_url
-        self.api_key = api_key
+        self.app_id = app_id
+        self.client_secret = client_secret
         self.config = config
         self._ws: ClientConnection | None = None
 
@@ -98,7 +100,10 @@ class LiveContextManager:
         try:
             self._ws = await connect(
                 self.ws_url,
-                additional_headers={"Authorization": f"Bearer {self.api_key}"},
+                additional_headers={
+                    "App-ID": self.app_id,
+                    "Client-Secret": self.client_secret,
+                },
             )
             return LiveSession(self._ws, self.config)
         except WebSocketException as e:
@@ -119,8 +124,9 @@ class LiveContextManager:
 class LiveManager:
     """Namespace client resource for creating live sessions."""
 
-    def __init__(self, api_key: str, ws_url: str) -> None:
-        self._api_key = api_key
+    def __init__(self, app_id: str, client_secret: str, ws_url: str) -> None:
+        self._app_id = app_id
+        self._client_secret = client_secret
         self._ws_url = ws_url
 
     def connect(
@@ -130,6 +136,7 @@ class LiveManager:
         """Initialize a live context manager session."""
         return LiveContextManager(
             ws_url=self._ws_url,
-            api_key=self._api_key,
+            app_id=self._app_id,
+            client_secret=self._client_secret,
             config=config,
         )

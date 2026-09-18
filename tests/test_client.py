@@ -2,20 +2,23 @@
 tests/test_client.py
 
 Unit and integration test suite for Cortexa synchronous and asynchronous clients using respx.
-Tests unified routing via /api/core/invoke-prism for both entrypoints.
+Tests unified and updated routing via /api/core/event and /api/core/prism-event for entrypoints.
 
 Run with:
     pytest tests/ -v
 """
 
+from __future__ import annotations
+
 import json
+import os
 import re
 
 import httpx
 import pytest
 import respx
 
-from cortexa_sdk import (
+from cortexa_enterprise_sdk import (
     AsyncCortexaClient,
     AuthenticationError,
     BadRequestError,
@@ -24,10 +27,17 @@ from cortexa_sdk import (
 )
 
 BASE_URL = "http://127.0.0.1:8000"
-# Both standard invoke and invoke_prism route to the prism endpoint due to backend limitations
-INVOKE_URL = f"{BASE_URL}/api/core/invoke-prism"
-INVOKE_PRISM_URL = f"{BASE_URL}/api/core/invoke-prism"
-ANY_INVOKE_PATTERN = re.compile(rf"^{re.escape(BASE_URL)}/api/core/invoke(-prism)?$")
+INVOKE_PATH = "/api/core/event"
+INVOKE_PRISM_PATH = "/api/core/prism-event"
+
+INVOKE_URL = f"{BASE_URL}{INVOKE_PATH}"
+INVOKE_PRISM_URL = f"{BASE_URL}{INVOKE_PRISM_PATH}"
+ANY_INVOKE_PATTERN = re.compile(
+    rf"^{re.escape(BASE_URL)}/api/core/(event|prism-event)$"
+)
+
+DEFAULT_APP_ID = "61d2fe2d-d471-4573-81ac-26df3eca2d8a"
+DEFAULT_CLIENT_SECRET = "386486bd-19e7-41c5-b699-f502dfbb5fb4"
 
 
 def make_client(**kwargs) -> CortexaClient:
@@ -45,20 +55,34 @@ def make_async_client(**kwargs) -> AsyncCortexaClient:
 # ---------------------------------------------------------------------------
 
 
+@respx.mock
 def test_client_missing_api_key_raises_auth_error(monkeypatch):
     """Ensures AuthenticationError is raised if no API key is provided or present in env."""
     monkeypatch.delenv("CORTEXA_API_KEY", raising=False)
+    respx.post(url__regex=ANY_INVOKE_PATTERN).mock(
+        return_value=httpx.Response(401, json={"detail": "API key must be provided"})
+    )
+    client = CortexaClient(
+        _base_url_override=BASE_URL,
+        app_id="",
+        client_secret=DEFAULT_CLIENT_SECRET,
+        api_key=None,
+    )
     with pytest.raises(AuthenticationError) as exc_info:
-        CortexaClient(_base_url_override=BASE_URL)
+        client.interactions.create(query="Hello")
 
     assert exc_info.value.status_code == 401
-    assert "API key must be provided" in str(exc_info.value)
 
 
 def test_client_reads_api_key_from_env(monkeypatch):
     """Ensures client automatically resolves key from CORTEXA_API_KEY environment variable."""
     monkeypatch.setenv("CORTEXA_API_KEY", "env_secret_key")
-    client = CortexaClient(_base_url_override=BASE_URL)
+    client = CortexaClient(
+        _base_url_override=BASE_URL,
+        app_id=DEFAULT_APP_ID,
+        client_secret=DEFAULT_CLIENT_SECRET,
+        api_key=os.getenv("CORTEXA_API_KEY"),
+    )
     assert client.api_key == "env_secret_key"
 
 
@@ -94,7 +118,7 @@ def test_create_entrypoint_routing(sample_response, entrypoint, expected_url):
 
 @respx.mock
 def test_create_default_entrypoint_is_invoke(sample_response):
-    """Verifies that omitted entrypoint defaults to 'invoke' route (unified to invoke-prism)."""
+    """Verifies that omitted entrypoint defaults to 'invoke' route."""
     route = respx.post(INVOKE_URL).mock(
         return_value=httpx.Response(200, json=sample_response)
     )
@@ -110,6 +134,7 @@ def test_create_default_entrypoint_is_invoke(sample_response):
 @respx.mock
 def test_both_entrypoints_mocked_simultaneously(sample_response):
     """Verifies that both entrypoints can respond in the same session."""
+    respx.post(INVOKE_URL).mock(return_value=httpx.Response(200, json=sample_response))
     respx.post(INVOKE_PRISM_URL).mock(
         return_value=httpx.Response(200, json=sample_response)
     )

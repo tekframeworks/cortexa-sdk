@@ -1,12 +1,17 @@
 """
-cortexa_sdk
+cortexa_enterprise_sdk
 
-Public entry points and types for the Cortexa Core Python SDK.
+Public entry points and types for the Cortexa Enterprise Core Python SDK.
 """
 
 from __future__ import annotations
 
-from ._client import AsyncCortexaClient, CortexaClient
+from ._client import (
+    AsyncCortexaClient,
+    AsyncCortexaEnterpriseClient,
+    CortexaClient,
+    CortexaEnterpriseClient,
+)
 from ._exceptions import (
     APIConnectionError,
     APIStatusError,
@@ -24,18 +29,20 @@ from .types.request import PrismRequest, SessionMetadata
 from .types.response import PrismResponse
 
 # Convenience Aliases
-Cortexa = CortexaClient
-AsyncCortexa = AsyncCortexaClient
+Cortexa = CortexaEnterpriseClient
+AsyncCortexa = AsyncCortexaEnterpriseClient
 
 __all__ = [
     "APIConnectionError",
     "APIStatusError",
     "AsyncCortexa",
     "AsyncCortexaClient",
+    "AsyncCortexaEnterpriseClient",
     "AuthenticationError",
     "BadRequestError",
     "Cortexa",
     "CortexaClient",
+    "CortexaEnterpriseClient",
     "CortexaError",
     "InternalServerError",
     "LiveConnectConfig",

@@ -1,7 +1,7 @@
 """
 tests/conftest.py
 
-Shared pytest fixtures across the test suite for the Cortexa SDK.
+Shared pytest fixtures across the test suite for the Cortexa Enterprise SDK.
 Automatically falls back to localhost if the QA environment is offline.
 """
 
@@ -13,8 +13,17 @@ from typing import Any
 
 import httpx
 import pytest
+from dotenv import load_dotenv
 
-from cortexa_sdk import AsyncCortexaClient, CortexaClient
+from cortexa_enterprise_sdk import AsyncCortexaClient, CortexaClient
+
+# Load variables from .env file
+load_dotenv()
+
+DEFAULT_APP_ID = os.getenv("CORTEXA_APP_ID", "61d2fe2d-d471-4573-81ac-26df3eca2d8a")
+DEFAULT_CLIENT_SECRET = os.getenv(
+    "CORTEXA_CLIENT_SECRET", "386486bd-19e7-41c5-b699-f502dfbb5fb4"
+)
 
 PRIMARY_QA_URL: str = "https://qa.cortexaenterprise.ai"
 LOCAL_URL: str = "http://127.0.0.1:8000"
@@ -74,7 +83,10 @@ def sample_response() -> dict[str, Any]:
 def sync_client() -> CortexaClient:
     """Returns a pre-configured synchronous Cortexa client for unit tests."""
     return CortexaClient(
-        api_key="test_cortexa_key_12345", _base_url_override=TEST_BASE_URL
+        api_key="test_cortexa_key_12345",
+        app_id=DEFAULT_APP_ID,
+        client_secret=DEFAULT_CLIENT_SECRET,
+        _base_url_override=TEST_BASE_URL,
     )
 
 
@@ -82,5 +94,8 @@ def sync_client() -> CortexaClient:
 def async_client() -> AsyncCortexaClient:
     """Returns a pre-configured asynchronous Cortexa client for unit tests."""
     return AsyncCortexaClient(
-        api_key="test_cortexa_key_12345", _base_url_override=TEST_BASE_URL
+        api_key="test_cortexa_key_12345",
+        app_id=DEFAULT_APP_ID,
+        client_secret=DEFAULT_CLIENT_SECRET,
+        _base_url_override=TEST_BASE_URL,
     )
