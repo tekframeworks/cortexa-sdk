@@ -32,7 +32,9 @@ INVOKE_PRISM_PATH = "/api/core/prism-event"
 
 INVOKE_URL = f"{BASE_URL}{INVOKE_PATH}"
 INVOKE_PRISM_URL = f"{BASE_URL}{INVOKE_PRISM_PATH}"
-ANY_INVOKE_PATTERN = re.compile(rf"^{re.escape(BASE_URL)}/api/core/(event|prism-event)$")
+ANY_INVOKE_PATTERN = re.compile(
+    rf"^{re.escape(BASE_URL)}/api/core/(event|prism-event)$"
+)
 
 DEFAULT_APP_ID = "61d2fe2d-d471-4573-81ac-26df3eca2d8a"
 DEFAULT_CLIENT_SECRET = "386486bd-19e7-41c5-b699-f502dfbb5fb4"
