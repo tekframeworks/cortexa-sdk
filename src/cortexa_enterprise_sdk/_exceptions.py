@@ -1,14 +1,14 @@
 """
 _exceptions.py
 
-Exception hierarchy for Cortexa SDK errors.
+Exception hierarchy for Cortexa Enterprise SDK errors.
 """
 
 from __future__ import annotations
 
 
 class CortexaError(Exception):
-    """Base class for all exceptions raised by the Cortexa SDK."""
+    """Base class for all exceptions raised by the Cortexa Enterprise SDK."""
 
 
 class APIConnectionError(CortexaError):
@@ -36,7 +36,7 @@ class APIStatusError(CortexaError):
 
 
 class AuthenticationError(APIStatusError):
-    """Raised on HTTP 401 or client-side missing API key errors."""
+    """Raised on HTTP 401 or missing client credentials errors."""
 
     def __init__(
         self, message: str, status_code: int | None = 401, response_body: str = ""
@@ -45,7 +45,7 @@ class AuthenticationError(APIStatusError):
 
 
 class PermissionDeniedError(APIStatusError):
-    """Raised on HTTP 403 - API key lacks permission for the action."""
+    """Raised on HTTP 403 - Credentials lack permission for the action."""
 
     def __init__(
         self, message: str, status_code: int | None = 403, response_body: str = ""

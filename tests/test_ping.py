@@ -12,14 +12,14 @@ from unittest.mock import patch
 
 import pytest
 
-from cortexa_sdk import (
+from cortexa_enterprise_sdk import (
     APIConnectionError,
     AsyncCortexaClient,
     AuthenticationError,
     CortexaClient,
     NotFoundError,
 )
-from cortexa_sdk.types import PingResponse
+from cortexa_enterprise_sdk.types import PingResponse
 
 
 class TestPingSync:

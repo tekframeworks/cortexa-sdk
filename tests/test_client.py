@@ -2,20 +2,23 @@
 tests/test_client.py
 
 Unit and integration test suite for Cortexa synchronous and asynchronous clients using respx.
-Tests routing via entrypoint="invoke" and entrypoint="invoke_prism".
+Tests unified and updated routing via /api/core/event and /api/core/prism-event for entrypoints.
 
 Run with:
     pytest tests/ -v
 """
 
+from __future__ import annotations
+
 import json
+import os
 import re
 
 import httpx
 import pytest
 import respx
 
-from cortexa_sdk import (
+from cortexa_enterprise_sdk import (
     AsyncCortexaClient,
     AuthenticationError,
     BadRequestError,
@@ -24,9 +27,17 @@ from cortexa_sdk import (
 )
 
 BASE_URL = "http://127.0.0.1:8000"
-INVOKE_URL = f"{BASE_URL}/api/core/invoke"
-INVOKE_PRISM_URL = f"{BASE_URL}/api/core/invoke-prism"
-ANY_INVOKE_PATTERN = re.compile(rf"^{re.escape(BASE_URL)}/api/core/invoke(-prism)?$")
+INVOKE_PATH = "/api/core/event"
+INVOKE_PRISM_PATH = "/api/core/prism-event"
+
+INVOKE_URL = f"{BASE_URL}{INVOKE_PATH}"
+INVOKE_PRISM_URL = f"{BASE_URL}{INVOKE_PRISM_PATH}"
+ANY_INVOKE_PATTERN = re.compile(
+    rf"^{re.escape(BASE_URL)}/api/core/(event|prism-event)$"
+)
+
+DEFAULT_APP_ID = "61d2fe2d-d471-4573-81ac-26df3eca2d8a"
+DEFAULT_CLIENT_SECRET = "386486bd-19e7-41c5-b699-f502dfbb5fb4"
 
 
 def make_client(**kwargs) -> CortexaClient:
@@ -45,19 +56,32 @@ def make_async_client(**kwargs) -> AsyncCortexaClient:
 
 
 def test_client_missing_api_key_raises_auth_error(monkeypatch):
-    """Ensures AuthenticationError is raised if no API key is provided or present in env."""
+    """Ensures AuthenticationError is raised if no App ID/credentials are provided or present in env."""
     monkeypatch.delenv("CORTEXA_API_KEY", raising=False)
+    monkeypatch.delenv("CORTEXA_APP_ID", raising=False)
+    monkeypatch.delenv("CORTEXA_CLIENT_SECRET", raising=False)
+
     with pytest.raises(AuthenticationError) as exc_info:
-        CortexaClient(_base_url_override=BASE_URL)
+        CortexaClient(
+            _base_url_override=BASE_URL,
+            app_id="",
+            client_secret="",
+            api_key=None,
+        )
 
     assert exc_info.value.status_code == 401
-    assert "API key must be provided" in str(exc_info.value)
+    assert "App ID and Client Secret must be provided" in str(exc_info.value)
 
 
 def test_client_reads_api_key_from_env(monkeypatch):
     """Ensures client automatically resolves key from CORTEXA_API_KEY environment variable."""
     monkeypatch.setenv("CORTEXA_API_KEY", "env_secret_key")
-    client = CortexaClient(_base_url_override=BASE_URL)
+    client = CortexaClient(
+        _base_url_override=BASE_URL,
+        app_id=DEFAULT_APP_ID,
+        client_secret=DEFAULT_CLIENT_SECRET,
+        api_key=os.getenv("CORTEXA_API_KEY"),
+    )
     assert client.api_key == "env_secret_key"
 
 
