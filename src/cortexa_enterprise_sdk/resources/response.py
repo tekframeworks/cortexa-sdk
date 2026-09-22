@@ -1,7 +1,7 @@
 """
 resources/response.py
 
-Manages interaction execution endpoints: standard invoke and detailed Prism invoke.
+Manages interaction execution endpoints: standard event and detailed prism-event.
 """
 
 from __future__ import annotations
@@ -16,10 +16,10 @@ if TYPE_CHECKING:
     from .._base_client import AsyncBaseClient, BaseClient
 
 # Core API Endpoint Routes
-INVOKE_PATH = "/api/core/invoke"
-INVOKE_PRISM_PATH = "/api/core/invoke-prism"
+INVOKE_PATH = "/api/core/event"
+INVOKE_PRISM_PATH = "/api/core/prism-event"
 
-EntrypointType = Literal["invoke", "invoke_prism"]
+EntrypointType = Literal["event", "prism-event"]
 
 
 def _build_payload(
@@ -41,27 +41,39 @@ def _build_payload(
 
 def _resolve_endpoint(entrypoint: str) -> str:
     """Resolve endpoint path from entrypoint string."""
-    if entrypoint == "invoke_prism":
-        return INVOKE_PRISM_PATH
-    if entrypoint == "invoke":
+    if entrypoint in ("event", "invoke"):
         return INVOKE_PATH
+    if entrypoint in ("prism-event", "invoke_prism"):
+        return INVOKE_PRISM_PATH
     raise ValueError(
-        f"Invalid entrypoint '{entrypoint}'. Expected 'invoke' or 'invoke_prism'."
+        f"Invalid entrypoint '{entrypoint}'. Expected 'event', 'prism-event', 'invoke', or 'invoke_prism'."
     )
 
 
-def _parse_response(data: dict[str, Any], query: str) -> PrismResponse:
-    """Parse JSON response into PrismResponse model with fallback handling."""
+def _parse_response(data: dict[str, Any], query: str, entrypoint: str) -> PrismResponse:
+    """Parse JSON response into PrismResponse model cleanly without side effects."""
     try:
-        return PrismResponse.model_validate(data)
+        parsed = PrismResponse.model_validate(data)
     except (ValidationError, ValueError, KeyError, TypeError):
-        # Fallback for standard or legacy endpoint shapes
         text = data.get("response") or data.get("answer") or data.get("output") or ""
-        return PrismResponse(query=data.get("query", query), response=str(text))
+        parsed = PrismResponse(query=data.get("query", query), response=str(text))
+
+    if entrypoint == "event":
+        parsed.ai_metadata = None
+        parsed.decision_gate = None
+        parsed.intent_classifier = None
+        parsed.workload_classifier = None
+        parsed.collector = None
+        parsed.challenger = None
+        parsed.planner = None
+        parsed.communicator = None
+        parsed.composer = None
+
+    return parsed
 
 
 class ResponseResource:
-    """Synchronous resource for Cortexa Core interactions."""
+    """Synchronous resource for Cortexa Enterprise Core interactions."""
 
     def __init__(self, client: BaseClient) -> None:
         self._client = client
@@ -73,24 +85,14 @@ class ResponseResource:
         session_id: str | None = None,
         user_id: str | None = None,
         trace_id: str | None = None,
-        entrypoint: EntrypointType = "invoke",
+        entrypoint: EntrypointType = "event",
     ) -> PrismResponse:
-        """
-        Send a query to Cortexa Core.
-
-        Args:
-            query: The user prompt or instruction.
-            session_id: Optional session identifier for conversation tracking.
-            user_id: Optional end-user identifier.
-            trace_id: Optional correlation ID for distributed tracing.
-            entrypoint: Target endpoint to execute. Accepts "invoke" (default) or "invoke_prism".
-        """
         payload = _build_payload(query, session_id, user_id, trace_id)
         endpoint = _resolve_endpoint(entrypoint)
         response_data = self._client.post(endpoint, json=payload)
-        return _parse_response(response_data, query)
+        return _parse_response(response_data, query, entrypoint)
 
-    def invoke_prism(
+    def prism_event(
         self,
         query: str,
         *,
@@ -98,18 +100,18 @@ class ResponseResource:
         user_id: str | None = None,
         trace_id: str | None = None,
     ) -> PrismResponse:
-        """Convenience alias for create(..., entrypoint="invoke_prism")."""
+        """Convenience alias for create(..., entrypoint="prism-event")."""
         return self.create(
             query,
             session_id=session_id,
             user_id=user_id,
             trace_id=trace_id,
-            entrypoint="invoke_prism",
+            entrypoint="prism-event",
         )
 
 
 class AsyncResponseResource:
-    """Asynchronous resource for Cortexa Core interactions."""
+    """Asynchronous resource for Cortexa Enterprise Core interactions."""
 
     def __init__(self, client: AsyncBaseClient) -> None:
         self._client = client
@@ -121,15 +123,14 @@ class AsyncResponseResource:
         session_id: str | None = None,
         user_id: str | None = None,
         trace_id: str | None = None,
-        entrypoint: EntrypointType = "invoke",
+        entrypoint: EntrypointType = "event",
     ) -> PrismResponse:
-        """Async variant of ResponseResource.create."""
         payload = _build_payload(query, session_id, user_id, trace_id)
         endpoint = _resolve_endpoint(entrypoint)
         response_data = await self._client.post(endpoint, json=payload)
-        return _parse_response(response_data, query)
+        return _parse_response(response_data, query, entrypoint)
 
-    async def invoke_prism(
+    async def prism_event(
         self,
         query: str,
         *,
@@ -137,11 +138,11 @@ class AsyncResponseResource:
         user_id: str | None = None,
         trace_id: str | None = None,
     ) -> PrismResponse:
-        """Async convenience alias for create(..., entrypoint="invoke_prism")."""
+        """Async convenience alias for create(..., entrypoint="prism-event")."""
         return await self.create(
             query,
             session_id=session_id,
             user_id=user_id,
             trace_id=trace_id,
-            entrypoint="invoke_prism",
+            entrypoint="prism-event",
         )
