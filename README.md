@@ -1,3 +1,5 @@
+# cortexa-sdk
+Python SDK for the Cortexa Core reasoning API. It gives you a Gemini-style client (client.interactions.create(...)) on top of Cortexa's /api/core/invoke endpoint, with typed responses, sync + async support, websocket, automatic retries, and clean error handling.
 # Cortexa Python SDK
 
 Python SDK for the **Cortexa Core** reasoning API. It provides a client (`client.interactions.create(...)`) with support for sync and async operations, dual entrypoints (`invoke` and `invoke_prism`), automatic retries, health checks via ping, robust error handling, and bidirectional live WebSockets.
