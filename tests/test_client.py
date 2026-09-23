@@ -17,6 +17,10 @@ import re
 import httpx
 import pytest
 import respx
+from dotenv import load_dotenv
+
+# Load variables from .env file
+load_dotenv()
 
 from cortexa_enterprise_sdk import (
     AsyncCortexaClient,
@@ -36,8 +40,8 @@ ANY_INVOKE_PATTERN = re.compile(
     rf"^{re.escape(BASE_URL)}/api/core/(event|prism-event)$"
 )
 
-DEFAULT_APP_ID = "61d2fe2d-d471-4573-81ac-26df3eca2d8a"
-DEFAULT_CLIENT_SECRET = "386486bd-19e7-41c5-b699-f502dfbb5fb4"
+CORTEXA_APP_ID = os.getenv("CORTEXA_APP_ID")
+CORTEXA_CLIENT_SECRET = os.getenv("CORTEXA_CLIENT_SECRET")
 
 
 def make_client(**kwargs) -> CortexaClient:
@@ -78,8 +82,8 @@ def test_client_reads_api_key_from_env(monkeypatch):
     monkeypatch.setenv("CORTEXA_API_KEY", "env_secret_key")
     client = CortexaClient(
         _base_url_override=BASE_URL,
-        app_id=DEFAULT_APP_ID,
-        client_secret=DEFAULT_CLIENT_SECRET,
+        app_id=CORTEXA_APP_ID,
+        client_secret=CORTEXA_CLIENT_SECRET,
         api_key=os.getenv("CORTEXA_API_KEY"),
     )
     assert client.api_key == "env_secret_key"

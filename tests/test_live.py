@@ -2,7 +2,7 @@
 tests/test_live.py
 
 Integration smoke tests for synchronous and asynchronous live document lookups.
-Tests both standard (/api/core/invoke) and Prism (/api/core/invoke-prism) endpoints via `entrypoint`.
+Tests both standard (/api/core/event) and Prism (/api/core/prism-event) endpoints via `entrypoint`.
 
 Runs against a live Cortexa Core instance when `CORTEXA_RUN_LIVE_TESTS=1`.
 
@@ -26,13 +26,10 @@ load_dotenv()
 
 LIVE_TEST_REASON: str = "Set CORTEXA_RUN_LIVE_TESTS=1 to run the live integration test."
 BASE_URL: str = os.getenv("CORTEXA_CORE_BASE_URL", "") or os.getenv(
-    "CORTEXA_CORE_URL", "https://qa.cortexaenterprise.ai"
+    "CORTEXA_CORE_URL", "https://dev.cortexaenterprise.ai"
 )
-API_KEY: str = os.getenv("CORTEXA_API_KEY", "test-key")
-APP_ID: str = os.getenv("CORTEXA_APP_ID", "61d2fe2d-d471-4573-81ac-26df3eca2d8a")
-CLIENT_SECRET: str = os.getenv(
-    "CORTEXA_CLIENT_SECRET", "386486bd-19e7-41c5-b699-f502dfbb5fb4"
-)
+CORTEXA_APP_ID: str = os.getenv("CORTEXA_APP_ID", "")
+CORTEXA_CLIENT_SECRET: str = os.getenv("CORTEXA_CLIENT_SECRET", "")
 
 QUERY_TEXT: str = "What is ML?"
 
@@ -44,8 +41,8 @@ QUERY_TEXT: str = "What is ML?"
 @pytest.mark.parametrize(
     "entrypoint, expected_endpoint",
     [
-        ("invoke", "/api/core/invoke"),
-        ("invoke_prism", "/api/core/invoke-prism"),
+        ("event", "/api/core/event"),
+        ("prism-event", "/api/core/prism-event"),
     ],
 )
 def test_live_sync_document_lookup(
@@ -53,9 +50,8 @@ def test_live_sync_document_lookup(
 ) -> None:
     """Smoke test synchronous document lookup targeting /invoke (entrypoint="invoke") and /invoke-prism (entrypoint="invoke_prism")."""
     with CortexaClient(
-        api_key=API_KEY,
-        app_id=APP_ID,
-        client_secret=CLIENT_SECRET,
+        app_id=CORTEXA_APP_ID,
+        client_secret=CORTEXA_CLIENT_SECRET,
         _base_url_override=BASE_URL,
     ) as client:
         response = client.interactions.create(query=QUERY_TEXT, entrypoint=entrypoint)
@@ -81,8 +77,8 @@ def test_live_sync_document_lookup(
 @pytest.mark.parametrize(
     "entrypoint, expected_endpoint",
     [
-        ("invoke", "/api/core/invoke"),
-        ("invoke_prism", "/api/core/invoke-prism"),
+        ("event", "/api/core/event"),
+        ("prism-event", "/api/core/prism-event"),
     ],
 )
 async def test_live_async_document_lookup(
@@ -90,9 +86,8 @@ async def test_live_async_document_lookup(
 ) -> None:
     """Smoke test asynchronous document lookup targeting /invoke (entrypoint="invoke") and /invoke-prism (entrypoint="invoke_prism")."""
     async with AsyncCortexaClient(
-        api_key=API_KEY,
-        app_id=APP_ID,
-        client_secret=CLIENT_SECRET,
+        app_id=CORTEXA_APP_ID,
+        client_secret=CORTEXA_CLIENT_SECRET,
         _base_url_override=BASE_URL,
     ) as client:
         response = await client.interactions.create(
