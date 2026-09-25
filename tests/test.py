@@ -16,7 +16,6 @@ load_dotenv()
 CORTEXA_APP_ID = os.getenv("CORTEXA_APP_ID")
 CORTEXA_CLIENT_SECRET = os.getenv("CORTEXA_CLIENT_SECRET")
 
-from cortexa_enterprise_sdk import CortexaEnterpriseClient
 
 # Print debug info to verify variables are loaded properly
 print(f"DEBUG: App ID -> '{CORTEXA_APP_ID}'")

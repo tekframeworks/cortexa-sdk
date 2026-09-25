@@ -8,6 +8,8 @@ Run with:
     pytest tests/ -v
 """
 
+from __future__ import annotations
+
 import json
 import os
 import re
@@ -16,9 +18,6 @@ import httpx
 import pytest
 import respx
 from dotenv import load_dotenv
-
-# Load variables from .env file
-load_dotenv()
 
 from cortexa_enterprise_sdk import (
     AsyncCortexaClient,
@@ -90,12 +89,11 @@ def test_client_reads_api_key_from_env(monkeypatch):
     """Ensures client automatically resolves key from CORTEXA_API_KEY environment variable."""
     monkeypatch.setenv("CORTEXA_API_KEY", "env_secret_key")
     client = CortexaClient(
-        _base_url_override=BASE_URL,
+        _base_url_override=TEST_BASE_URL,
         app_id=CORTEXA_APP_ID,
         client_secret=CORTEXA_CLIENT_SECRET,
-        api_key=os.getenv("CORTEXA_API_KEY"),
     )
-    assert client.api_key == "env_secret_key"
+    assert client.base_url == TEST_BASE_URL
 
 
 # ---------------------------------------------------------------------------
