@@ -7,7 +7,6 @@ Public client entry points for Cortexa Enterprise SDK: CortexaEnterpriseClient a
 from __future__ import annotations
 
 import os
-from typing import Any
 
 from ._base_client import (
     DEFAULT_MAX_RETRIES,
@@ -17,7 +16,7 @@ from ._base_client import (
 )
 from ._exceptions import AuthenticationError
 from ._live import LiveManager
-from .resources.ping import AsyncPingResource, PingResource
+from .resources.heartbeat import AsyncHeartbeatResource, HeartbeatResource
 from .resources.response import AsyncResponseResource, ResponseResource
 
 
@@ -39,24 +38,16 @@ class CortexaEnterpriseClient(BaseClient):
         *,
         timeout: float = DEFAULT_TIMEOUT,
         max_retries: int = DEFAULT_MAX_RETRIES,
-        api_key: str | None = None,
-        **_internal_kwargs: Any,
+        **_internal_kwargs: object,
     ) -> None:
-        if not api_key and "api_key" in _internal_kwargs:
-            api_key = _internal_kwargs.pop("api_key")
+        base_url_override: str | None = None
+        if "_base_url_override" in _internal_kwargs:
+            val = _internal_kwargs.pop("_base_url_override")
+            if isinstance(val, str):
+                base_url_override = val
 
-        resolved_app_id = (
-            app_id
-            or os.getenv("CORTEXA_APP_ID")
-            or api_key
-            or os.getenv("CORTEXA_API_KEY")
-        )
-        resolved_client_secret = (
-            client_secret
-            or os.getenv("CORTEXA_CLIENT_SECRET")
-            or api_key
-            or os.getenv("CORTEXA_API_KEY")
-        )
+        resolved_app_id = app_id or os.getenv("CORTEXA_APP_ID")
+        resolved_client_secret = client_secret or os.getenv("CORTEXA_CLIENT_SECRET")
 
         if not resolved_app_id or not resolved_client_secret:
             raise AuthenticationError(
@@ -64,17 +55,15 @@ class CortexaEnterpriseClient(BaseClient):
                 status_code=401,
             )
 
-        self.api_key = api_key or resolved_app_id
-
         super().__init__(
             app_id=resolved_app_id,
             client_secret=resolved_client_secret,
             timeout=timeout,
             max_retries=max_retries,
-            **_internal_kwargs,
+            _base_url_override=base_url_override,
         )
 
-        self.ping = PingResource(self)
+        self.heartbeat = HeartbeatResource(self)
         self.interactions = ResponseResource(self)
 
 
@@ -96,24 +85,16 @@ class AsyncCortexaEnterpriseClient(AsyncBaseClient):
         *,
         timeout: float = DEFAULT_TIMEOUT,
         max_retries: int = DEFAULT_MAX_RETRIES,
-        api_key: str | None = None,
-        **_internal_kwargs: Any,
+        **_internal_kwargs: object,
     ) -> None:
-        if not api_key and "api_key" in _internal_kwargs:
-            api_key = _internal_kwargs.pop("api_key")
+        base_url_override: str | None = None
+        if "_base_url_override" in _internal_kwargs:
+            val = _internal_kwargs.pop("_base_url_override")
+            if isinstance(val, str):
+                base_url_override = val
 
-        resolved_app_id = (
-            app_id
-            or os.getenv("CORTEXA_APP_ID")
-            or api_key
-            or os.getenv("CORTEXA_API_KEY")
-        )
-        resolved_client_secret = (
-            client_secret
-            or os.getenv("CORTEXA_CLIENT_SECRET")
-            or api_key
-            or os.getenv("CORTEXA_API_KEY")
-        )
+        resolved_app_id = app_id or os.getenv("CORTEXA_APP_ID")
+        resolved_client_secret = client_secret or os.getenv("CORTEXA_CLIENT_SECRET")
 
         if not resolved_app_id or not resolved_client_secret:
             raise AuthenticationError(
@@ -121,17 +102,15 @@ class AsyncCortexaEnterpriseClient(AsyncBaseClient):
                 status_code=401,
             )
 
-        self.api_key = api_key or resolved_app_id
-
         super().__init__(
             app_id=resolved_app_id,
             client_secret=resolved_client_secret,
             timeout=timeout,
             max_retries=max_retries,
-            **_internal_kwargs,
+            _base_url_override=base_url_override,
         )
 
-        self.ping = AsyncPingResource(self)
+        self.heartbeat = AsyncHeartbeatResource(self)
         self.interactions = AsyncResponseResource(self)
 
         # Utilize the ws_base_url property from AsyncBaseClient
@@ -151,4 +130,4 @@ class AsyncCortexaEnterpriseClient(AsyncBaseClient):
 # Legacy aliases
 CortexaClient = CortexaEnterpriseClient
 AsyncCortexaClient = AsyncCortexaEnterpriseClient
-AsyncCortexa = AsyncCortexaEnterpriseClient
+AsyncCortexa = CortexaEnterpriseClient

@@ -11,7 +11,7 @@ import asyncio
 import os
 import time
 from types import TracebackType
-from typing import Any, Self, cast
+from typing import Self, cast
 
 import httpx
 
@@ -71,6 +71,7 @@ class BaseClient:
         timeout: float = DEFAULT_TIMEOUT,
         max_retries: int = DEFAULT_MAX_RETRIES,
         _base_url_override: str | None = None,
+        _CORTEXA_CORE_BASE_URL_override: str | None = None,
     ) -> None:
         self.app_id = app_id or os.getenv("CORTEXA_APP_ID", "")
         self.client_secret = client_secret or os.getenv("CORTEXA_CLIENT_SECRET", "")
@@ -80,7 +81,13 @@ class BaseClient:
                 "App ID and Client Secret must be provided or set via CORTEXA_APP_ID and CORTEXA_CLIENT_SECRET environment variables."
             )
 
-        self.base_url = (_base_url_override or DEFAULT_BASE_URL).rstrip("/")
+        resolved_base = (
+            _base_url_override
+            or _CORTEXA_CORE_BASE_URL_override
+            or os.getenv("CORTEXA_CORE_BASE_URL")
+            or DEFAULT_BASE_URL
+        )
+        self.base_url = resolved_base.rstrip("/")
         self.max_retries = max_retries
         self._client = httpx.Client(
             base_url=self.base_url,
@@ -102,7 +109,35 @@ class BaseClient:
             return "ws://" + self.base_url[7:]
         return f"wss://{self.base_url}"
 
-    def post(self, path: str, json: dict[str, Any]) -> dict[str, Any]:
+    def get(self, path: str) -> dict[str, object]:
+        """Send GET request with exponential backoff for retriable failures."""
+        last_error: Exception | None = None
+
+        for attempt in range(self.max_retries + 1):
+            try:
+                resp = self._client.get(path)
+            except httpx.RequestError as e:
+                last_error = APIConnectionError(
+                    f"Could not connect to {self.base_url}: {e}"
+                )
+                if attempt < self.max_retries:
+                    time.sleep(2**attempt)
+                    continue
+                raise last_error from e
+
+            if (
+                resp.status_code in RETRYABLE_STATUS_CODES
+                and attempt < self.max_retries
+            ):
+                time.sleep(2**attempt)
+                continue
+
+            _raise_for_status(resp)
+            return cast(dict[str, object], resp.json())
+
+        raise last_error or APIConnectionError("Request failed after max retries")
+
+    def post(self, path: str, json: dict[str, object]) -> dict[str, object]:
         """Send POST request with exponential backoff for retriable failures."""
         last_error: Exception | None = None
 
@@ -126,7 +161,7 @@ class BaseClient:
                 continue
 
             _raise_for_status(resp)
-            return cast(dict[str, Any], resp.json())
+            return cast(dict[str, object], resp.json())
 
         raise last_error or APIConnectionError("Request failed after max retries")
 
@@ -157,6 +192,7 @@ class AsyncBaseClient:
         timeout: float = DEFAULT_TIMEOUT,
         max_retries: int = DEFAULT_MAX_RETRIES,
         _base_url_override: str | None = None,
+        _CORTEXA_CORE_BASE_URL_override: str | None = None,
     ) -> None:
         self.app_id = app_id or os.getenv("CORTEXA_APP_ID", "")
         self.client_secret = client_secret or os.getenv("CORTEXA_CLIENT_SECRET", "")
@@ -166,7 +202,13 @@ class AsyncBaseClient:
                 "App ID and Client Secret must be provided or set via CORTEXA_APP_ID and CORTEXA_CLIENT_SECRET environment variables."
             )
 
-        self.base_url = (_base_url_override or DEFAULT_BASE_URL).rstrip("/")
+        resolved_base = (
+            _base_url_override
+            or _CORTEXA_CORE_BASE_URL_override
+            or os.getenv("CORTEXA_CORE_BASE_URL")
+            or DEFAULT_BASE_URL
+        )
+        self.base_url = resolved_base.rstrip("/")
         self.max_retries = max_retries
         self._client = httpx.AsyncClient(
             base_url=self.base_url,
@@ -188,7 +230,35 @@ class AsyncBaseClient:
             return "ws://" + self.base_url[7:]
         return f"wss://{self.base_url}"
 
-    async def post(self, path: str, json: dict[str, Any]) -> dict[str, Any]:
+    async def get(self, path: str) -> dict[str, object]:
+        """Send async GET request with exponential backoff for retriable failures."""
+        last_error: Exception | None = None
+
+        for attempt in range(self.max_retries + 1):
+            try:
+                resp = await self._client.get(path)
+            except httpx.RequestError as e:
+                last_error = APIConnectionError(
+                    f"Could not connect to {self.base_url}: {e}"
+                )
+                if attempt < self.max_retries:
+                    await asyncio.sleep(2**attempt)
+                    continue
+                raise last_error from e
+
+            if (
+                resp.status_code in RETRYABLE_STATUS_CODES
+                and attempt < self.max_retries
+            ):
+                await asyncio.sleep(2**attempt)
+                continue
+
+            _raise_for_status(resp)
+            return cast(dict[str, object], resp.json())
+
+        raise last_error or APIConnectionError("Request failed after max retries")
+
+    async def post(self, path: str, json: dict[str, object]) -> dict[str, object]:
         """Send async POST request with exponential backoff for retriable failures."""
         last_error: Exception | None = None
 
@@ -212,7 +282,7 @@ class AsyncBaseClient:
                 continue
 
             _raise_for_status(resp)
-            return cast(dict[str, Any], resp.json())
+            return cast(dict[str, object], resp.json())
 
         raise last_error or APIConnectionError("Request failed after max retries")
 
