@@ -25,6 +25,8 @@ CORTEXA_CLIENT_SECRET = os.getenv("CORTEXA_CLIENT_SECRET")
 DEFAULT_Dev_URL = "https://dev.cortexaenterprise.ai"
 CORTEXA_CORE_BASE_URL: str = os.getenv("CORTEXA_CORE_BASE_URL", DEFAULT_Dev_URL)
 LOCAL_URL: str = os.getenv("CORTEXA_LOCAL_URL", "http://127.0.0.1:8000")
+PRIMARY_QA_URL: str = "https://qa.cortexaenterprise.ai"
+LOCAL_URL: str = "http://127.0.0.1:8000"
 
 
 def _resolve_test_base_url() -> str:
@@ -48,9 +50,12 @@ def _resolve_test_base_url() -> str:
 TEST_BASE_URL: str = _resolve_test_base_url()
 
 # Endpoint URLs
-TEST_INVOKE_URL: str = f"{TEST_BASE_URL}/api/core/event"
-TEST_INVOKE_PRISM_URL: str = f"{TEST_BASE_URL}/api/core/prism-event"
+TEST_EVENT_URL: str = f"{TEST_BASE_URL}/api/core/event"
+TEST_PRISM_EVENT_URL: str = f"{TEST_BASE_URL}/api/core/prism-event"
 TEST_HEARTBEAT_URL: str = f"{TEST_BASE_URL}/api/core/heartbeat"
+# Both standard event and prism_event route to the prism endpoint due to backend limitations
+TEST_EVENT_URL: str = f"{TEST_BASE_URL}/api/core/prism-event"
+TEST_PRISM_EVENT_URL: str = f"{TEST_BASE_URL}/api/core/prism-event"
 
 SAMPLE_RESPONSE: dict[str, object] = {
     "query": "What is Machine Learning",
@@ -81,6 +86,7 @@ def sample_response() -> dict[str, object]:
 def sync_client() -> CortexaClient:
     """Returns a pre-configured synchronous Cortexa client for unit tests."""
     return CortexaClient(
+        api_key="test_cortexa_key_12345",
         app_id=CORTEXA_APP_ID,
         client_secret=CORTEXA_CLIENT_SECRET,
         _base_url_override=TEST_BASE_URL,
@@ -91,6 +97,7 @@ def sync_client() -> CortexaClient:
 def async_client() -> AsyncCortexaClient:
     """Returns a pre-configured asynchronous Cortexa client for unit tests."""
     return AsyncCortexaClient(
+        api_key="test_cortexa_key_12345",
         app_id=CORTEXA_APP_ID,
         client_secret=CORTEXA_CLIENT_SECRET,
         _base_url_override=TEST_BASE_URL,

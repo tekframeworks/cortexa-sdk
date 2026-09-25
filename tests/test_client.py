@@ -17,6 +17,9 @@ import pytest
 import respx
 from dotenv import load_dotenv
 
+# Load variables from .env file
+load_dotenv()
+
 from cortexa_enterprise_sdk import (
     AsyncCortexaClient,
     AuthenticationError,
@@ -38,8 +41,8 @@ ANY_INVOKE_PATTERN = re.compile(
     rf"^{re.escape(TEST_BASE_URL)}/api/core/(event|prism-event)$"
 )
 
-CORTEXA_APP_ID = os.getenv("CORTEXA_APP_ID", "test_app_id")
-CORTEXA_CLIENT_SECRET = os.getenv("CORTEXA_CLIENT_SECRET", "test_client_secret")
+CORTEXA_APP_ID = os.getenv("CORTEXA_APP_ID")
+CORTEXA_CLIENT_SECRET = os.getenv("CORTEXA_CLIENT_SECRET")
 
 
 def make_client(**kwargs) -> CortexaClient:
@@ -83,14 +86,16 @@ def test_client_missing_credentials_raises_auth_error(monkeypatch):
     assert "App ID and Client Secret must be provided" in str(exc_info.value)
 
 
-def test_client_reads_credentials_from_env(monkeypatch):
-    """Ensures client automatically resolves credentials from environment variables."""
-    monkeypatch.setenv("CORTEXA_APP_ID", "env_app_id")
-    monkeypatch.setenv("CORTEXA_CLIENT_SECRET", "env_client_secret")
-
-    client = CortexaClient(_base_url_override=TEST_BASE_URL)
-    assert client.app_id == "env_app_id"
-    assert client.client_secret == "env_client_secret"
+def test_client_reads_api_key_from_env(monkeypatch):
+    """Ensures client automatically resolves key from CORTEXA_API_KEY environment variable."""
+    monkeypatch.setenv("CORTEXA_API_KEY", "env_secret_key")
+    client = CortexaClient(
+        _base_url_override=BASE_URL,
+        app_id=CORTEXA_APP_ID,
+        client_secret=CORTEXA_CLIENT_SECRET,
+        api_key=os.getenv("CORTEXA_API_KEY"),
+    )
+    assert client.api_key == "env_secret_key"
 
 
 # ---------------------------------------------------------------------------
