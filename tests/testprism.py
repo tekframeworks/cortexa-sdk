@@ -16,12 +16,10 @@ load_dotenv()
 CORTEXA_APP_ID = os.getenv("CORTEXA_APP_ID")
 CORTEXA_CLIENT_SECRET = os.getenv("CORTEXA_CLIENT_SECRET")
 
-from cortexa_enterprise_sdk import CortexaEnterpriseClient
 
 # Print debug info to verify variables are loaded properly
 print(f"DEBUG: App ID -> '{CORTEXA_APP_ID}'")
 print(f"DEBUG: Client Secret -> '{CORTEXA_CLIENT_SECRET}'")
-print(f"DEBUG: Base URL -> '{BASE_URL}'")
 
 QUERY_TEXT: str = (
     "According to the ICH Q1B photostability document in our knowledge base, "
