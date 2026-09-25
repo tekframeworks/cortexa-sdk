@@ -90,8 +90,8 @@ def test_client_reads_api_key_from_env(monkeypatch):
     monkeypatch.setenv("CORTEXA_API_KEY", "env_secret_key")
     client = CortexaClient(
         _base_url_override=TEST_BASE_URL,
-        app_id=CORTEXA_APP_ID,
-        client_secret=CORTEXA_CLIENT_SECRET,
+        app_id=CORTEXA_APP_ID or "test_app_id",
+        client_secret=CORTEXA_CLIENT_SECRET or "test_client_secret",
     )
     assert client.base_url == TEST_BASE_URL
 
