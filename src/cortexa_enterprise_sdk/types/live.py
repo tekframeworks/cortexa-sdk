@@ -6,8 +6,6 @@ Type schemas for real-time WebSocket / Live API sessions.
 
 from __future__ import annotations
 
-from typing import Any
-
 from pydantic import BaseModel, Field
 
 
@@ -32,7 +30,7 @@ class LiveServerResponse(BaseModel):
 
     type: str  # e.g., "server_content", "system", "error"
     server_content: LiveServerContent | None = None
-    raw_data: dict[str, Any] | None = Field(default=None, exclude=True)
+    raw_data: dict[str, object] | None = Field(default=None, exclude=True)
 
     @property
     def text(self) -> str:

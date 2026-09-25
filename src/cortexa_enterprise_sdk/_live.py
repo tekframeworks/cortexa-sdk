@@ -4,12 +4,9 @@ _live.py
 Bidirectional, real-time WebSocket connection management for live sessions using App ID and Client Secret headers.
 """
 
-from __future__ import annotations
-
 import json
 from collections.abc import AsyncIterator
 from types import TracebackType
-from typing import Any
 
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import WebSocketException
@@ -35,7 +32,7 @@ class LiveSession:
         *,
         text: str | None = None,
         end_of_turn: bool = True,
-        metadata: dict[str, Any] | None = None,
+        metadata: dict[str, object] | None = None,
     ) -> None:
         """Send input over the persistent live connection."""
         prompt = input if input is not None else text

@@ -24,7 +24,7 @@ class SessionMetadata(BaseModel):
 
 
 class PrismRequest(BaseModel):
-    """Request payload for /api/core/invoke and /api/core/invoke-prism."""
+    """Request payload for /api/core/event and /api/core/prism-event."""
 
     query: str = Field(
         ..., description="Natural language prompt or instruction for Cortexa Core."
