@@ -48,7 +48,7 @@ QUERY_TEXT: str = "What is ML?"
 def test_live_sync_document_lookup(
     entrypoint: EntrypointType, expected_endpoint: str
 ) -> None:
-    """Smoke test synchronous document lookup targeting /invoke (entrypoint="invoke") and /invoke-prism (entrypoint="invoke_prism")."""
+    """Smoke test synchronous document lookup targeting /api/core/event (entrypoint='event') and /api/core/prism-event (entrypoint='prism-event')."""
     with CortexaClient(
         app_id=CORTEXA_APP_ID,
         client_secret=CORTEXA_CLIENT_SECRET,
@@ -84,7 +84,7 @@ def test_live_sync_document_lookup(
 async def test_live_async_document_lookup(
     entrypoint: EntrypointType, expected_endpoint: str
 ) -> None:
-    """Smoke test asynchronous document lookup targeting /invoke (entrypoint="invoke") and /invoke-prism (entrypoint="invoke_prism")."""
+    """Smoke test asynchronous document lookup targeting /api/core/event (entrypoint='event') and /api/core/prism-event (entrypoint='prism-event')."""
     async with AsyncCortexaClient(
         app_id=CORTEXA_APP_ID,
         client_secret=CORTEXA_CLIENT_SECRET,

@@ -8,8 +8,6 @@ Run with:
     pytest tests/ -v
 """
 
-from __future__ import annotations
-
 import json
 import os
 import re
@@ -30,14 +28,17 @@ from cortexa_enterprise_sdk import (
     PrismResponse,
 )
 
-BASE_URL = "http://127.0.0.1:8000"
-INVOKE_PATH = "/api/core/event"
-INVOKE_PRISM_PATH = "/api/core/prism-event"
+# Load variables from .env file
+load_dotenv()
 
-INVOKE_URL = f"{BASE_URL}{INVOKE_PATH}"
-INVOKE_PRISM_URL = f"{BASE_URL}{INVOKE_PRISM_PATH}"
+TEST_BASE_URL = "http://127.0.0.1:8000"
+EVENT_PATH = "/api/core/event"
+PRISM_EVENT_PATH = "/api/core/prism-event"
+
+EVENT_URL = f"{TEST_BASE_URL}{EVENT_PATH}"
+PRISM_EVENT_URL = f"{TEST_BASE_URL}{PRISM_EVENT_PATH}"
 ANY_INVOKE_PATTERN = re.compile(
-    rf"^{re.escape(BASE_URL)}/api/core/(event|prism-event)$"
+    rf"^{re.escape(TEST_BASE_URL)}/api/core/(event|prism-event)$"
 )
 
 CORTEXA_APP_ID = os.getenv("CORTEXA_APP_ID")
@@ -45,13 +46,23 @@ CORTEXA_CLIENT_SECRET = os.getenv("CORTEXA_CLIENT_SECRET")
 
 
 def make_client(**kwargs) -> CortexaClient:
-    """Test helper: builds a Cortexa client pointed at the mocked BASE_URL."""
-    return CortexaClient(_base_url_override=BASE_URL, **kwargs)
+    """Test helper: builds a Cortexa client pointed at the mocked TEST_BASE_URL."""
+    return CortexaClient(
+        app_id=CORTEXA_APP_ID,
+        client_secret=CORTEXA_CLIENT_SECRET,
+        _base_url_override=TEST_BASE_URL,
+        **kwargs,
+    )
 
 
 def make_async_client(**kwargs) -> AsyncCortexaClient:
-    """Test helper: builds an AsyncCortexa client pointed at the mocked BASE_URL."""
-    return AsyncCortexaClient(_base_url_override=BASE_URL, **kwargs)
+    """Test helper: builds an AsyncCortexa client pointed at the mocked TEST_BASE_URL."""
+    return AsyncCortexaClient(
+        app_id=CORTEXA_APP_ID,
+        client_secret=CORTEXA_CLIENT_SECRET,
+        _base_url_override=TEST_BASE_URL,
+        **kwargs,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -59,18 +70,16 @@ def make_async_client(**kwargs) -> AsyncCortexaClient:
 # ---------------------------------------------------------------------------
 
 
-def test_client_missing_api_key_raises_auth_error(monkeypatch):
-    """Ensures AuthenticationError is raised if no App ID/credentials are provided or present in env."""
-    monkeypatch.delenv("CORTEXA_API_KEY", raising=False)
+def test_client_missing_credentials_raises_auth_error(monkeypatch):
+    """Ensures AuthenticationError is raised if credentials are missing or empty."""
     monkeypatch.delenv("CORTEXA_APP_ID", raising=False)
     monkeypatch.delenv("CORTEXA_CLIENT_SECRET", raising=False)
 
     with pytest.raises(AuthenticationError) as exc_info:
         CortexaClient(
-            _base_url_override=BASE_URL,
             app_id="",
             client_secret="",
-            api_key=None,
+            _base_url_override=TEST_BASE_URL,
         )
 
     assert exc_info.value.status_code == 401
@@ -90,15 +99,15 @@ def test_client_reads_api_key_from_env(monkeypatch):
 
 
 # ---------------------------------------------------------------------------
-# Sync Client Tests (entrypoint Routing)
+# Sync Client Tests (Entrypoint Routing)
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
     "entrypoint, expected_url",
     [
-        ("invoke", INVOKE_URL),
-        ("invoke_prism", INVOKE_PRISM_URL),
+        ("event", EVENT_URL),
+        ("prism-event", PRISM_EVENT_URL),
     ],
 )
 @respx.mock
@@ -108,7 +117,7 @@ def test_create_entrypoint_routing(sample_response, entrypoint, expected_url):
         return_value=httpx.Response(200, json=sample_response)
     )
 
-    client = make_client(api_key="test-key")
+    client = make_client()
     response = client.interactions.create(
         query="What is Machine Learning", entrypoint=entrypoint
     )
@@ -120,52 +129,50 @@ def test_create_entrypoint_routing(sample_response, entrypoint, expected_url):
 
 
 @respx.mock
-def test_create_default_entrypoint_is_invoke(sample_response):
-    """Verifies that omitted entrypoint defaults to 'invoke' route."""
-    route = respx.post(INVOKE_URL).mock(
+def test_create_default_entrypoint_is_event(sample_response):
+    """Verifies that omitted entrypoint defaults to 'event' route."""
+    route = respx.post(EVENT_URL).mock(
         return_value=httpx.Response(200, json=sample_response)
     )
 
-    client = make_client(api_key="test-key")
+    client = make_client()
     response = client.interactions.create(query="What is Machine Learning")
 
     assert response.query == "What is Machine Learning"
     assert route.called
-    assert route.calls.last.request.url == INVOKE_URL
+    assert route.calls.last.request.url == EVENT_URL
 
 
 @respx.mock
 def test_both_entrypoints_mocked_simultaneously(sample_response):
     """Verifies that both entrypoints can respond in the same session."""
-    respx.post(INVOKE_URL).mock(return_value=httpx.Response(200, json=sample_response))
-    respx.post(INVOKE_PRISM_URL).mock(
+    respx.post(EVENT_URL).mock(return_value=httpx.Response(200, json=sample_response))
+    respx.post(PRISM_EVENT_URL).mock(
         return_value=httpx.Response(200, json=sample_response)
     )
 
-    client = make_client(api_key="test-key")
+    client = make_client()
 
-    res_invoke = client.interactions.create(
-        query="Standard invoke", entrypoint="invoke"
-    )
+    res_invoke = client.interactions.create(query="Standard event", entrypoint="event")
     assert res_invoke.query == "What is Machine Learning"
 
     res_prism = client.interactions.create(
-        query="Prism invoke", entrypoint="invoke_prism"
+        query="Prism event", entrypoint="prism-event"
     )
     assert res_prism.query == "What is Machine Learning"
 
 
 @respx.mock
-def test_create_accepts_legacy_live_payload_without_query():
-    """Tests fallback compatibility across standard invoke endpoint."""
+def test_create_accepts_legacy_payload_without_query():
+    """Tests fallback compatibility across standard event endpoint."""
     legacy_payload = {
         "orchestrator_id": "abc123",
         "response": "Machine Learning is a branch of AI.",
         "status": "ok",
     }
-    respx.post(INVOKE_URL).mock(return_value=httpx.Response(200, json=legacy_payload))
+    respx.post(EVENT_URL).mock(return_value=httpx.Response(200, json=legacy_payload))
 
-    client = make_client(api_key="test-key")
+    client = make_client()
     response = client.interactions.create(query="What is Machine Learning?")
 
     assert response.query == "What is Machine Learning?"
@@ -174,12 +181,12 @@ def test_create_accepts_legacy_live_payload_without_query():
 
 @respx.mock
 def test_create_sends_session_metadata(sample_response):
-    """Matches request body structure across any invoke endpoint."""
+    """Matches request body structure across any event endpoint."""
     route = respx.post(url__regex=ANY_INVOKE_PATTERN).mock(
         return_value=httpx.Response(200, json=sample_response)
     )
 
-    client = make_client(api_key="test-key")
+    client = make_client()
     client.interactions.create(
         query="Hello",
         session_id="s1",
@@ -204,10 +211,10 @@ def test_create_sends_session_metadata(sample_response):
 @respx.mock
 def test_authentication_error():
     respx.post(url__regex=ANY_INVOKE_PATTERN).mock(
-        return_value=httpx.Response(401, json={"detail": "bad key"})
+        return_value=httpx.Response(401, json={"detail": "bad credentials"})
     )
 
-    client = make_client(api_key="wrong-key")
+    client = make_client()
     with pytest.raises(AuthenticationError) as exc_info:
         client.interactions.create(query="Hello")
 
@@ -220,7 +227,7 @@ def test_bad_request_error():
         return_value=httpx.Response(422, json={"detail": "missing query"})
     )
 
-    client = make_client(api_key="test-key")
+    client = make_client()
     with pytest.raises(BadRequestError) as exc_info:
         client.interactions.create(query="")
 
@@ -229,14 +236,14 @@ def test_bad_request_error():
 
 @respx.mock
 def test_rate_limit_retries_then_succeeds(sample_response):
-    route = respx.post(INVOKE_URL).mock(
+    route = respx.post(EVENT_URL).mock(
         side_effect=[
             httpx.Response(429, json={"detail": "slow down"}),
             httpx.Response(200, json=sample_response),
         ]
     )
 
-    client = make_client(api_key="test-key", max_retries=2)
+    client = make_client(max_retries=2)
     response = client.interactions.create(query="Hello")
 
     assert response.response.startswith("Machine Learning")
@@ -244,7 +251,7 @@ def test_rate_limit_retries_then_succeeds(sample_response):
 
 
 # ---------------------------------------------------------------------------
-# Async Client Tests (entrypoint Routing)
+# Async Client Tests (Entrypoint Routing)
 # ---------------------------------------------------------------------------
 
 
@@ -252,8 +259,8 @@ def test_rate_limit_retries_then_succeeds(sample_response):
 @pytest.mark.parametrize(
     "entrypoint, expected_url",
     [
-        ("invoke", INVOKE_URL),
-        ("invoke_prism", INVOKE_PRISM_URL),
+        ("event", EVENT_URL),
+        ("prism-event", PRISM_EVENT_URL),
     ],
 )
 @respx.mock
@@ -265,7 +272,7 @@ async def test_async_create_entrypoint_routing(
         return_value=httpx.Response(200, json=sample_response)
     )
 
-    client = make_async_client(api_key="test-key")
+    client = make_async_client()
     response = await client.interactions.create(
         query="What is Machine Learning", entrypoint=entrypoint
     )
