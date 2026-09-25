@@ -22,8 +22,9 @@ load_dotenv()
 CORTEXA_APP_ID = os.getenv("CORTEXA_APP_ID")
 CORTEXA_CLIENT_SECRET = os.getenv("CORTEXA_CLIENT_SECRET")
 
-CORTEXA_CORE_BASE_URL: str = os.environ["CORTEXA_CORE_BASE_URL"]
-LOCAL_URL: str = os.environ.get("CORTEXA_LOCAL_URL", "http://127.0.0.1:8000")
+DEFAULT_DEV_URL = "https://dev.cortexaenterprise.ai"
+CORTEXA_CORE_BASE_URL: str = os.getenv("CORTEXA_CORE_BASE_URL") or DEFAULT_DEV_URL
+LOCAL_URL: str = os.getenv("CORTEXA_LOCAL_URL") or "http://127.0.0.1:8000"
 
 
 def _resolve_test_base_url() -> str:
