@@ -82,8 +82,8 @@ def sync_client() -> CortexaClient:
     """Returns a pre-configured synchronous Cortexa client for unit tests."""
     return CortexaClient(
         api_key="test_cortexa_key_12345",
-        app_id=CORTEXA_APP_ID,
-        client_secret=CORTEXA_CLIENT_SECRET,
+        app_id=CORTEXA_APP_ID or "test_app_id",
+        client_secret=CORTEXA_CLIENT_SECRET or "test_client_secret",
         _base_url_override=TEST_BASE_URL,
     )
 
@@ -93,7 +93,7 @@ def async_client() -> AsyncCortexaClient:
     """Returns a pre-configured asynchronous Cortexa client for unit tests."""
     return AsyncCortexaClient(
         api_key="test_cortexa_key_12345",
-        app_id=CORTEXA_APP_ID,
-        client_secret=CORTEXA_CLIENT_SECRET,
+        app_id=CORTEXA_APP_ID or "test_app_id",
+        client_secret=CORTEXA_CLIENT_SECRET or "test_client_secret",
         _base_url_override=TEST_BASE_URL,
     )
