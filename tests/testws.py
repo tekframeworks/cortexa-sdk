@@ -12,6 +12,10 @@ import time
 
 from dotenv import load_dotenv
 
+from cortexa_enterprise_sdk import CortexaClient
+from cortexa_enterprise_sdk._live import LiveContextManager
+from cortexa_enterprise_sdk.types.live import LiveConnectConfig
+
 # Load variables from .env file
 load_dotenv()
 
@@ -21,11 +25,7 @@ BASE_URL: str = os.getenv("CORTEXA_CORE_BASE_URL", "") or os.getenv(
 CORTEXA_APP_ID: str = os.getenv("CORTEXA_APP_ID", "")
 CORTEXA_CLIENT_SECRET: str = os.getenv("CORTEXA_CLIENT_SECRET", "")
 
-from cortexa_enterprise_sdk import CortexaClient
-from cortexa_enterprise_sdk._live import LiveContextManager
-from cortexa_enterprise_sdk.types.live import LiveConnectConfig
-
-LOCAL_WS_URL: str = "ws://127.0.0.1:8000/api/core/ws"
+LOCAL_WS_URL: str = "ws://127.0.0.1:8000/api/core/graphs/prod/ws"
 QUERY_TEXT: str = (
     "According to the ICH Q1B photostability document in our knowledge base, "
     "why must dark controls (protected samples) be placed alongside the authentic "
@@ -107,6 +107,7 @@ def run_sync_demo() -> None:
         response = client.interactions.create(
             query=QUERY_TEXT,
             entrypoint="event",
+            graph_name="prod",
         )
     elapsed_time = time.perf_counter() - start_time
 
