@@ -15,11 +15,10 @@ from ..types.response import HeartbeatResponse, PrismResponse
 if TYPE_CHECKING:
     from .._base_client import AsyncBaseClient, BaseClient
 
-# Core API Endpoint Routes
-EVENT_PATH = "/api/core/event"
-EVENT_PRISM_PATH = "/api/core/prism-event"
-HEARTBEAT_PATH = "/api/core/heartbeat"
-
+# Graph-namespaced Core API Endpoint Routes
+EVENT_PATH = "/api/core/graphs/{graph_name}/event"
+EVENT_PRISM_PATH = "/api/core/graphs/{graph_name}/prism-event"
+HEARTBEAT_PATH = "/api/core/graphs/{graph_name}/ping"
 
 EntrypointType = Literal["event", "prism-event", "heartbeat"]
 
@@ -41,14 +40,14 @@ def _build_payload(
     return payload
 
 
-def _resolve_endpoint(entrypoint: str) -> str:
-    """Resolve endpoint path from entrypoint string."""
+def _resolve_endpoint(entrypoint: str, graph_name: str = "default") -> str:
+    """Resolve endpoint path from entrypoint string and graph name."""
     if entrypoint in ("event", "EVENT"):
-        return EVENT_PATH
+        return EVENT_PATH.format(graph_name=graph_name)
     if entrypoint in ("prism-event", "PRISM_EVENT"):
-        return EVENT_PRISM_PATH
+        return EVENT_PRISM_PATH.format(graph_name=graph_name)
     if entrypoint in ("heartbeat", "HEARTBEAT"):
-        return HEARTBEAT_PATH
+        return HEARTBEAT_PATH.format(graph_name=graph_name)
     raise ValueError(
         f"Invalid entrypoint '{entrypoint}'. Expected 'event', 'prism-event', or 'heartbeat'."
     )
@@ -99,9 +98,10 @@ class ResponseResource:
         user_id: str | None = None,
         trace_id: str | None = None,
         entrypoint: EntrypointType = "event",
+        graph_name: str = "prod",
     ) -> PrismResponse:
         payload = _build_payload(query, session_id, user_id, trace_id)
-        endpoint = _resolve_endpoint(entrypoint)
+        endpoint = _resolve_endpoint(entrypoint, graph_name)
         response_data = self._client.post(endpoint, json=payload)
         return _parse_response(response_data, query, entrypoint)
 
@@ -112,6 +112,7 @@ class ResponseResource:
         session_id: str | None = None,
         user_id: str | None = None,
         trace_id: str | None = None,
+        graph_name: str = "prod",
     ) -> PrismResponse:
         """Convenience alias for create(..., entrypoint="prism-event")."""
         return self.create(
@@ -120,11 +121,13 @@ class ResponseResource:
             user_id=user_id,
             trace_id=trace_id,
             entrypoint="prism-event",
+            graph_name=graph_name,
         )
 
-    def heartbeat(self) -> HeartbeatResponse:
-        """Check core API connection health status."""
-        response_data = self._client.get(HEARTBEAT_PATH)
+    def heartbeat(self, graph_name: str = "prod") -> HeartbeatResponse:
+        """Check core API connection health status for a given graph."""
+        endpoint = _resolve_endpoint("heartbeat", graph_name)
+        response_data = self._client.post(endpoint, json={})
         try:
             return HeartbeatResponse.model_validate(response_data)
         except (ValidationError, ValueError):
@@ -157,9 +160,10 @@ class AsyncResponseResource:
         user_id: str | None = None,
         trace_id: str | None = None,
         entrypoint: EntrypointType = "event",
+        graph_name: str = "prod",
     ) -> PrismResponse:
         payload = _build_payload(query, session_id, user_id, trace_id)
-        endpoint = _resolve_endpoint(entrypoint)
+        endpoint = _resolve_endpoint(entrypoint, graph_name)
         response_data = await self._client.post(endpoint, json=payload)
         return _parse_response(response_data, query, entrypoint)
 
@@ -170,6 +174,7 @@ class AsyncResponseResource:
         session_id: str | None = None,
         user_id: str | None = None,
         trace_id: str | None = None,
+        graph_name: str = "prod",
     ) -> PrismResponse:
         """Async convenience alias for create(..., entrypoint="prism-event")."""
         return await self.create(
@@ -178,11 +183,13 @@ class AsyncResponseResource:
             user_id=user_id,
             trace_id=trace_id,
             entrypoint="prism-event",
+            graph_name=graph_name,
         )
 
-    async def heartbeat(self) -> HeartbeatResponse:
-        """Async check core API connection health status."""
-        response_data = await self._client.get(HEARTBEAT_PATH)
+    async def heartbeat(self, graph_name: str = "prod") -> HeartbeatResponse:
+        """Async check core API connection health status for a given graph."""
+        endpoint = _resolve_endpoint("heartbeat", graph_name)
+        response_data = await self._client.post(endpoint, json={})
         try:
             return HeartbeatResponse.model_validate(response_data)
         except (ValidationError, ValueError):
