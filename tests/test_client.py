@@ -47,8 +47,8 @@ CORTEXA_CLIENT_SECRET = os.getenv("CORTEXA_CLIENT_SECRET")
 def make_client(**kwargs) -> CortexaClient:
     """Test helper: builds a Cortexa client pointed at the mocked TEST_BASE_URL."""
     return CortexaClient(
-        app_id=CORTEXA_APP_ID,
-        client_secret=CORTEXA_CLIENT_SECRET,
+        app_id=CORTEXA_APP_ID or "test_app_id",
+        client_secret=CORTEXA_CLIENT_SECRET or "test_client_secret",
         _base_url_override=TEST_BASE_URL,
         **kwargs,
     )
@@ -57,8 +57,8 @@ def make_client(**kwargs) -> CortexaClient:
 def make_async_client(**kwargs) -> AsyncCortexaClient:
     """Test helper: builds an AsyncCortexa client pointed at the mocked TEST_BASE_URL."""
     return AsyncCortexaClient(
-        app_id=CORTEXA_APP_ID,
-        client_secret=CORTEXA_CLIENT_SECRET,
+        app_id=CORTEXA_APP_ID or "test_app_id",
+        client_secret=CORTEXA_CLIENT_SECRET or "test_client_secret",
         _base_url_override=TEST_BASE_URL,
         **kwargs,
     )

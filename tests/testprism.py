@@ -20,7 +20,6 @@ BASE_URL = os.getenv("CORTEXA_CORE_BASE_URL", "http://127.0.0.1:8000")
 # Print debug info to verify variables are loaded properly
 print(f"DEBUG: App ID -> '{CORTEXA_APP_ID}'")
 print(f"DEBUG: Client Secret -> '{CORTEXA_CLIENT_SECRET}'")
-print(f"DEBUG: Base URL -> '{BASE_URL}'")
 
 QUERY_TEXT: str = (
     "According to the ICH Q1B photostability document in our knowledge base, "
