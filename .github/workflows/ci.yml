@@ -9,6 +9,9 @@ on:
 jobs:
   lint-and-test:
     runs-on: ubuntu-latest
+    env:
+      CORTEXA_APP_ID: "test-app-id"
+      CORTEXA_CLIENT_SECRET: "test-client-secret"
     steps:
       - uses: actions/checkout@v7
 
