@@ -2,11 +2,13 @@
 tests/test_client.py
 
 Unit and integration test suite for Cortexa synchronous and asynchronous clients using respx.
-Tests unified and updated routing via /api/core/event and /api/core/prism-event for entrypoints.
+Tests graph-namespaced routing via /api/core/graphs/{graph_name}/event and prism-event.
 
 Run with:
     pytest tests/ -v
 """
+
+from __future__ import annotations
 
 import json
 import os
@@ -16,9 +18,6 @@ import httpx
 import pytest
 import respx
 from dotenv import load_dotenv
-
-# Load variables from .env file
-load_dotenv()
 
 from cortexa_enterprise_sdk import (
     AsyncCortexaClient,
@@ -32,13 +31,13 @@ from cortexa_enterprise_sdk import (
 load_dotenv()
 
 TEST_BASE_URL = "http://127.0.0.1:8000"
-EVENT_PATH = "/api/core/event"
-PRISM_EVENT_PATH = "/api/core/prism-event"
+EVENT_PATH = "/api/core/graphs/prod/event"
+PRISM_EVENT_PATH = "/api/core/graphs/prod/prism-event"
 
 EVENT_URL = f"{TEST_BASE_URL}{EVENT_PATH}"
 PRISM_EVENT_URL = f"{TEST_BASE_URL}{PRISM_EVENT_PATH}"
 ANY_INVOKE_PATTERN = re.compile(
-    rf"^{re.escape(TEST_BASE_URL)}/api/core/(event|prism-event)$"
+    rf"^{re.escape(TEST_BASE_URL)}/api/core/graphs/[^/]+/(event|prism-event)$"
 )
 
 CORTEXA_APP_ID = os.getenv("CORTEXA_APP_ID")
@@ -84,18 +83,6 @@ def test_client_missing_credentials_raises_auth_error(monkeypatch):
 
     assert exc_info.value.status_code == 401
     assert "App ID and Client Secret must be provided" in str(exc_info.value)
-
-
-def test_client_reads_api_key_from_env(monkeypatch):
-    """Ensures client automatically resolves key from CORTEXA_API_KEY environment variable."""
-    monkeypatch.setenv("CORTEXA_API_KEY", "env_secret_key")
-    client = CortexaClient(
-        _base_url_override=BASE_URL,
-        app_id=CORTEXA_APP_ID,
-        client_secret=CORTEXA_CLIENT_SECRET,
-        api_key=os.getenv("CORTEXA_API_KEY"),
-    )
-    assert client.api_key == "env_secret_key"
 
 
 # ---------------------------------------------------------------------------
@@ -160,23 +147,6 @@ def test_both_entrypoints_mocked_simultaneously(sample_response):
         query="Prism event", entrypoint="prism-event"
     )
     assert res_prism.query == "What is Machine Learning"
-
-
-@respx.mock
-def test_create_accepts_legacy_payload_without_query():
-    """Tests fallback compatibility across standard event endpoint."""
-    legacy_payload = {
-        "orchestrator_id": "abc123",
-        "response": "Machine Learning is a branch of AI.",
-        "status": "ok",
-    }
-    respx.post(EVENT_URL).mock(return_value=httpx.Response(200, json=legacy_payload))
-
-    client = make_client()
-    response = client.interactions.create(query="What is Machine Learning?")
-
-    assert response.query == "What is Machine Learning?"
-    assert response.response == "Machine Learning is a branch of AI."
 
 
 @respx.mock

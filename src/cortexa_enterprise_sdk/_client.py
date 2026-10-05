@@ -76,6 +76,7 @@ class AsyncCortexaEnterpriseClient(AsyncBaseClient):
         client_secret: Optional Client Secret. Defaults to CORTEXA_CLIENT_SECRET environment variable.
         timeout: Per-request timeout in seconds. Defaults to 60.0s.
         max_retries: Maximum automatic retries on transient errors. Defaults to 2.
+        graph_name: Default graph name for WebSocket live streaming. Defaults to "default".
     """
 
     def __init__(
@@ -85,6 +86,7 @@ class AsyncCortexaEnterpriseClient(AsyncBaseClient):
         *,
         timeout: float = DEFAULT_TIMEOUT,
         max_retries: int = DEFAULT_MAX_RETRIES,
+        graph_name: str = "default",
         **_internal_kwargs: object,
     ) -> None:
         base_url_override: str | None = None
@@ -113,10 +115,9 @@ class AsyncCortexaEnterpriseClient(AsyncBaseClient):
         self.heartbeat = AsyncHeartbeatResource(self)
         self.interactions = AsyncResponseResource(self)
 
-        # Utilize the ws_base_url property from AsyncBaseClient
-        self._ws_url = f"{self.ws_base_url}/api/core/ws"
+        # Utilize the ws_base_url property with configurable graph name
+        self._ws_url = f"{self.ws_base_url}/api/core/graphs/{graph_name}/ws"
 
-        # Ensure non-null assertions for mypy compatibility
         assert self.app_id is not None
         assert self.client_secret is not None
 
@@ -130,4 +131,4 @@ class AsyncCortexaEnterpriseClient(AsyncBaseClient):
 # Legacy aliases
 CortexaClient = CortexaEnterpriseClient
 AsyncCortexaClient = AsyncCortexaEnterpriseClient
-AsyncCortexa = CortexaEnterpriseClient
+AsyncCortexa = AsyncCortexaEnterpriseClient
