@@ -8,7 +8,7 @@ import os
 
 from dotenv import load_dotenv
 
-from cortexa_enterprise_sdk import CortexaClient
+from cortexa_enterprise_sdk import CortexaEnterpriseClient
 
 # Load variables from .env file
 load_dotenv()
@@ -27,7 +27,7 @@ QUERY_TEXT: str = (
     "why must dark controls (protected samples) be placed alongside the authentic sample during light exposure?"
 )
 
-with CortexaClient(
+with CortexaEnterpriseClient(
     app_id=CORTEXA_APP_ID,
     client_secret=CORTEXA_CLIENT_SECRET,
     _base_url_override=BASE_URL,

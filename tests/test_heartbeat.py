@@ -14,9 +14,9 @@ import pytest
 
 from cortexa_enterprise_sdk import (
     APIConnectionError,
-    AsyncCortexaClient,
+    AsyncCortexaEnterpriseClient,
     AuthenticationError,
-    CortexaClient,
+    CortexaEnterpriseClient,
     NotFoundError,
 )
 from cortexa_enterprise_sdk.types.heartbeat import HeartbeatResponse
@@ -25,12 +25,14 @@ from cortexa_enterprise_sdk.types.heartbeat import HeartbeatResponse
 class TestHeartbeatSync:
     """Tests for synchronous heartbeat resource."""
 
-    def test_heartbeat_resource_exists(self, sync_client: CortexaClient) -> None:
+    def test_heartbeat_resource_exists(
+        self, sync_client: CortexaEnterpriseClient
+    ) -> None:
         """Verify that client exposes the heartbeat resource."""
         assert hasattr(sync_client, "heartbeat")
         assert sync_client.heartbeat is not None
 
-    def test_sync_heartbeat_success(self, sync_client: CortexaClient) -> None:
+    def test_sync_heartbeat_success(self, sync_client: CortexaEnterpriseClient) -> None:
         """Verify sync heartbeat returns valid HeartbeatResponse when Core is online."""
         mock_response = HeartbeatResponse(status="ok", message="healthy")
 
@@ -42,7 +44,7 @@ class TestHeartbeatSync:
             assert response.status in ("connected", "ok", "healthy")
 
     def test_sync_heartbeat_fallback_offline_status(
-        self, sync_client: CortexaClient
+        self, sync_client: CortexaEnterpriseClient
     ) -> None:
         """Verify status handling when Core raises connection or auth errors."""
         with patch.object(
@@ -65,7 +67,7 @@ class TestHeartbeatAsync:
 
     @pytest.mark.asyncio
     async def test_async_heartbeat_resource_exists(
-        self, async_client: AsyncCortexaClient
+        self, async_client: AsyncCortexaEnterpriseClient
     ) -> None:
         """Verify that async client exposes the heartbeat resource."""
         assert hasattr(async_client, "heartbeat")
@@ -73,7 +75,7 @@ class TestHeartbeatAsync:
 
     @pytest.mark.asyncio
     async def test_async_heartbeat_success(
-        self, async_client: AsyncCortexaClient
+        self, async_client: AsyncCortexaEnterpriseClient
     ) -> None:
         """Verify async heartbeat returns valid HeartbeatResponse when Core is online."""
         mock_response = HeartbeatResponse(status="ok", message="healthy")
@@ -87,7 +89,7 @@ class TestHeartbeatAsync:
 
     @pytest.mark.asyncio
     async def test_async_heartbeat_fallback_offline_status(
-        self, async_client: AsyncCortexaClient
+        self, async_client: AsyncCortexaEnterpriseClient
     ) -> None:
         """Verify async status handling when Core raises connection or auth errors."""
         with patch.object(

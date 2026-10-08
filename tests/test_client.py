@@ -21,9 +21,11 @@ from dotenv import load_dotenv
 
 from cortexa_enterprise_sdk import (
     AsyncCortexaClient,
+    AsyncCortexaEnterpriseClient,
     AuthenticationError,
     BadRequestError,
     CortexaClient,
+    CortexaEnterpriseClient,
     PrismResponse,
 )
 
@@ -44,9 +46,9 @@ CORTEXA_APP_ID = os.getenv("CORTEXA_APP_ID")
 CORTEXA_CLIENT_SECRET = os.getenv("CORTEXA_CLIENT_SECRET")
 
 
-def make_client(**kwargs) -> CortexaClient:
-    """Test helper: builds a Cortexa client pointed at the mocked TEST_BASE_URL."""
-    return CortexaClient(
+def make_client(**kwargs) -> CortexaEnterpriseClient:
+    """Test helper: builds a Cortexa enterprise client pointed at the mocked TEST_BASE_URL."""
+    return CortexaEnterpriseClient(
         app_id=CORTEXA_APP_ID,
         client_secret=CORTEXA_CLIENT_SECRET,
         _base_url_override=TEST_BASE_URL,
@@ -54,9 +56,9 @@ def make_client(**kwargs) -> CortexaClient:
     )
 
 
-def make_async_client(**kwargs) -> AsyncCortexaClient:
-    """Test helper: builds an AsyncCortexa client pointed at the mocked TEST_BASE_URL."""
-    return AsyncCortexaClient(
+def make_async_client(**kwargs) -> AsyncCortexaEnterpriseClient:
+    """Test helper: builds an AsyncCortexa enterprise client pointed at the mocked TEST_BASE_URL."""
+    return AsyncCortexaEnterpriseClient(
         app_id=CORTEXA_APP_ID,
         client_secret=CORTEXA_CLIENT_SECRET,
         _base_url_override=TEST_BASE_URL,
@@ -69,13 +71,19 @@ def make_async_client(**kwargs) -> AsyncCortexaClient:
 # ---------------------------------------------------------------------------
 
 
+def test_legacy_aliases():
+    """Verify legacy aliases remain backward-compatible with enterprise clients."""
+    assert CortexaClient is CortexaEnterpriseClient
+    assert AsyncCortexaClient is AsyncCortexaEnterpriseClient
+
+
 def test_client_missing_credentials_raises_auth_error(monkeypatch):
     """Ensures AuthenticationError is raised if credentials are missing or empty."""
     monkeypatch.delenv("CORTEXA_APP_ID", raising=False)
     monkeypatch.delenv("CORTEXA_CLIENT_SECRET", raising=False)
 
     with pytest.raises(AuthenticationError) as exc_info:
-        CortexaClient(
+        CortexaEnterpriseClient(
             app_id="",
             client_secret="",
             _base_url_override=TEST_BASE_URL,

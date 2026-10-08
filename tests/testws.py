@@ -12,7 +12,7 @@ import time
 
 from dotenv import load_dotenv
 
-from cortexa_enterprise_sdk import CortexaClient
+from cortexa_enterprise_sdk import CortexaEnterpriseClient
 from cortexa_enterprise_sdk._live import LiveContextManager
 from cortexa_enterprise_sdk.types.live import LiveConnectConfig
 
@@ -99,7 +99,7 @@ def run_sync_demo() -> None:
     print("==================================================")
 
     start_time = time.perf_counter()
-    with CortexaClient(
+    with CortexaEnterpriseClient(
         app_id=CORTEXA_APP_ID,
         client_secret=CORTEXA_CLIENT_SECRET,
         _base_url_override=BASE_URL,
