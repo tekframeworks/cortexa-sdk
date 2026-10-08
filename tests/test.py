@@ -10,7 +10,7 @@ import os
 
 from dotenv import load_dotenv
 
-from cortexa_enterprise_sdk import CortexaEnterpriseClient
+from cortexa_enterprise_sdk import CortexaClient
 
 # Load variables from .env file
 load_dotenv()
