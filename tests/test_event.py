@@ -8,19 +8,12 @@ from __future__ import annotations
 
 import os
 
-import pytest
 from dotenv import load_dotenv
 
 from cortexa_enterprise_sdk import CortexaEnterpriseClient
 
 # Load variables from .env file
 load_dotenv()
-
-# Skip this entire test module if running in GitHub Actions CI where no backend server is available
-pytestmark = pytest.mark.skipif(
-    os.getenv("GITHUB_ACTIONS") == "true",
-    reason="Skipping live integration test requiring active backend in GitHub CI",
-)
 
 CORTEXA_APP_ID = os.getenv("CORTEXA_APP_ID")
 CORTEXA_CLIENT_SECRET = os.getenv("CORTEXA_CLIENT_SECRET")

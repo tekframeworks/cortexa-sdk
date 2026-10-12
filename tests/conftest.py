@@ -98,3 +98,28 @@ def async_client() -> AsyncCortexaEnterpriseClient:
         client_secret=CORTEXA_CLIENT_SECRET,
         _base_url_override=TEST_BASE_URL,
     )
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_collection_modifyitems(
+    session: pytest.Session, config: pytest.Config, items: list[pytest.Item]
+) -> None:
+    """Automatically skip live integration tests when running in GitHub Actions CI."""
+    if os.getenv("GITHUB_ACTIONS") != "true":
+        return
+
+    skip_ci = pytest.mark.skip(
+        reason="Skipping live integration test requiring active backend in GitHub CI"
+    )
+
+    # Target files requiring an active backend server
+    integration_files = (
+        "test_event.py",
+        "test_prism.py",
+        "test_prism_event.py",
+        "test_live.py",
+    )
+
+    for item in items:
+        if any(filename in item.nodeid for filename in integration_files):
+            item.add_marker(skip_ci)

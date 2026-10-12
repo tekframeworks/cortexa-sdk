@@ -20,11 +20,9 @@ import respx
 from dotenv import load_dotenv
 
 from cortexa_enterprise_sdk import (
-    AsyncCortexaClient,
     AsyncCortexaEnterpriseClient,
     AuthenticationError,
     BadRequestError,
-    CortexaClient,
     CortexaEnterpriseClient,
     PrismResponse,
 )
@@ -69,12 +67,6 @@ def make_async_client(**kwargs) -> AsyncCortexaEnterpriseClient:
 # ---------------------------------------------------------------------------
 # Client Initialization & Auth Tests
 # ---------------------------------------------------------------------------
-
-
-def test_legacy_aliases():
-    """Verify legacy aliases remain backward-compatible with enterprise clients."""
-    assert CortexaClient is CortexaEnterpriseClient
-    assert AsyncCortexaClient is AsyncCortexaEnterpriseClient
 
 
 def test_client_missing_credentials_raises_auth_error(monkeypatch):
