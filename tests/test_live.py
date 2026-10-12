@@ -15,7 +15,10 @@ import sys
 import pytest
 from dotenv import load_dotenv
 
-from cortexa_enterprise_sdk import AsyncCortexaClient, CortexaClient
+from cortexa_enterprise_sdk import (
+    AsyncCortexaEnterpriseClient,
+    CortexaEnterpriseClient,
+)
 from cortexa_enterprise_sdk.resources.response import EntrypointType
 
 # Load variables from .env file
@@ -49,7 +52,7 @@ def test_live_sync_document_lookup(
     entrypoint: EntrypointType, expected_endpoint: str
 ) -> None:
     """Smoke test synchronous document lookup targeting graph-namespaced routes."""
-    with CortexaClient(
+    with CortexaEnterpriseClient(
         app_id=CORTEXA_APP_ID,
         client_secret=CORTEXA_CLIENT_SECRET,
         _base_url_override=BASE_URL,
@@ -87,7 +90,7 @@ async def test_live_async_document_lookup(
     entrypoint: EntrypointType, expected_endpoint: str
 ) -> None:
     """Smoke test asynchronous document lookup targeting graph-namespaced routes."""
-    async with AsyncCortexaClient(
+    async with AsyncCortexaEnterpriseClient(
         app_id=CORTEXA_APP_ID,
         client_secret=CORTEXA_CLIENT_SECRET,
         _base_url_override=BASE_URL,
