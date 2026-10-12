@@ -14,7 +14,10 @@ import httpx
 import pytest
 from dotenv import load_dotenv
 
-from cortexa_enterprise_sdk import AsyncCortexaClient, CortexaClient
+from cortexa_enterprise_sdk import (
+    AsyncCortexaEnterpriseClient,
+    CortexaEnterpriseClient,
+)
 
 # Load variables from .env file
 load_dotenv()
@@ -78,9 +81,9 @@ def sample_response() -> dict[str, object]:
 
 
 @pytest.fixture
-def sync_client() -> CortexaClient:
-    """Returns a pre-configured synchronous Cortexa client for unit tests."""
-    return CortexaClient(
+def sync_client() -> CortexaEnterpriseClient:
+    """Returns a pre-configured synchronous Cortexa enterprise client for unit tests."""
+    return CortexaEnterpriseClient(
         app_id=CORTEXA_APP_ID,
         client_secret=CORTEXA_CLIENT_SECRET,
         _base_url_override=TEST_BASE_URL,
@@ -88,10 +91,35 @@ def sync_client() -> CortexaClient:
 
 
 @pytest.fixture
-def async_client() -> AsyncCortexaClient:
-    """Returns a pre-configured asynchronous Cortexa client for unit tests."""
-    return AsyncCortexaClient(
+def async_client() -> AsyncCortexaEnterpriseClient:
+    """Returns a pre-configured asynchronous Cortexa enterprise client for unit tests."""
+    return AsyncCortexaEnterpriseClient(
         app_id=CORTEXA_APP_ID,
         client_secret=CORTEXA_CLIENT_SECRET,
         _base_url_override=TEST_BASE_URL,
     )
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_collection_modifyitems(
+    session: pytest.Session, config: pytest.Config, items: list[pytest.Item]
+) -> None:
+    """Automatically skip live integration tests when running in GitHub Actions CI."""
+    if os.getenv("GITHUB_ACTIONS") != "true":
+        return
+
+    skip_ci = pytest.mark.skip(
+        reason="Skipping live integration test requiring active backend in GitHub CI"
+    )
+
+    # Target files requiring an active backend server
+    integration_files = (
+        "test_event.py",
+        "test_prism.py",
+        "test_prism_event.py",
+        "test_live.py",
+    )
+
+    for item in items:
+        if any(filename in item.nodeid for filename in integration_files):
+            item.add_marker(skip_ci)
