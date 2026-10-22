@@ -4,11 +4,12 @@ examples/quick_start.py
 Simple examples showing how to use the Cortexa SDK.
 """
 
-from cortexa_sdk import AsyncCortexaClient, CortexaClient, NotFoundError
 from cortexa_sdk._exceptions import (
     APIConnectionError,
     AuthenticationError,
 )
+
+from cortexa_sdk import AsyncCortexaClient, CortexaClient, NotFoundError
 
 # ============================================================================
 # SYNC EXAMPLE: Ping to check connection, then query
