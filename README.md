@@ -29,6 +29,7 @@ Python SDK for the **Cortexa Enterprise Core** reasoning API. It provides robust
 * **Enterprise Authentication**: Secure connection handshake using enterprise application credentials (`app_id` and `client_secret`).
 * **Dual Core Entrypoints**: Support for standard reasoning execution (`event`) and granular telemetry/module execution logs (`prism-event`).
 * **Typed Pydantic Models**: Full validation and autocomplete support for requests, responses, and session metadata.
+* **Optional System Instructions**: Pass `system_prompt` on `interactions.create` to supply per-request system instructions (defaults apply when omitted).
 * **Live WebSocket Streaming**: Persistent bidirectional real-time text streaming over websockets (`/api/core/graphs/{graph_name}/ws`).
 * **Robust Error Handling**: Explicit exceptions for authentication failures, bad requests, rate limits, and connection drops.
 
@@ -83,6 +84,15 @@ with CortexaEnterpriseClient(
     )
     print(response.response)
 
+    # Optional: per-request system instructions
+    response = client.interactions.create(
+        query="What is AWS?",
+        system_prompt="Answer in one short sentence.",
+        entrypoint="event",
+        graph_name="prod",
+    )
+    print(response.response)
+
 ```
 
 ---
@@ -107,6 +117,7 @@ async def main():
     ) as client:
         response = await client.interactions.create(
             query="What is Machine Learning?",
+            system_prompt="Answer in one short sentence.",
             entrypoint="event",
             graph_name="prod",
         )
@@ -136,6 +147,7 @@ with CortexaEnterpriseClient(
 ) as client:
     response = client.interactions.create(
         query="Explain the significance of dark controls in photostability testing.",
+        system_prompt="Answer in one short sentence.",
         entrypoint="prism-event",
         graph_name="prod",
     )
