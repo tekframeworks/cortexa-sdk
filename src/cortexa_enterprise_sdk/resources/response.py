@@ -28,12 +28,9 @@ def _build_payload(
     session_id: str | None = None,
     user_id: str | None = None,
     trace_id: str | None = None,
-    system_prompt: str | None = None,
 ) -> dict[str, object]:
     """Construct request payload with optional session metadata."""
     payload: dict[str, object] = {"query": query}
-    if system_prompt is not None:
-        payload["system_prompt"] = system_prompt
     if session_id or user_id or trace_id:
         payload["session_metadata"] = {
             "session_id": session_id,
@@ -100,13 +97,10 @@ class ResponseResource:
         session_id: str | None = None,
         user_id: str | None = None,
         trace_id: str | None = None,
-        system_prompt: str | None = None,
         entrypoint: EntrypointType = "event",
         graph_name: str = "prod",
     ) -> PrismResponse:
-        payload = _build_payload(
-            query, session_id, user_id, trace_id, system_prompt=system_prompt
-        )
+        payload = _build_payload(query, session_id, user_id, trace_id)
         endpoint = _resolve_endpoint(entrypoint, graph_name)
         response_data = self._client.post(endpoint, json=payload)
         return _parse_response(response_data, query, entrypoint)
@@ -118,7 +112,6 @@ class ResponseResource:
         session_id: str | None = None,
         user_id: str | None = None,
         trace_id: str | None = None,
-        system_prompt: str | None = None,
         graph_name: str = "prod",
     ) -> PrismResponse:
         """Convenience alias for create(..., entrypoint="prism-event")."""
@@ -127,7 +120,6 @@ class ResponseResource:
             session_id=session_id,
             user_id=user_id,
             trace_id=trace_id,
-            system_prompt=system_prompt,
             entrypoint="prism-event",
             graph_name=graph_name,
         )
@@ -167,13 +159,10 @@ class AsyncResponseResource:
         session_id: str | None = None,
         user_id: str | None = None,
         trace_id: str | None = None,
-        system_prompt: str | None = None,
         entrypoint: EntrypointType = "event",
         graph_name: str = "prod",
     ) -> PrismResponse:
-        payload = _build_payload(
-            query, session_id, user_id, trace_id, system_prompt=system_prompt
-        )
+        payload = _build_payload(query, session_id, user_id, trace_id)
         endpoint = _resolve_endpoint(entrypoint, graph_name)
         response_data = await self._client.post(endpoint, json=payload)
         return _parse_response(response_data, query, entrypoint)
@@ -185,7 +174,6 @@ class AsyncResponseResource:
         session_id: str | None = None,
         user_id: str | None = None,
         trace_id: str | None = None,
-        system_prompt: str | None = None,
         graph_name: str = "prod",
     ) -> PrismResponse:
         """Async convenience alias for create(..., entrypoint="prism-event")."""
@@ -194,7 +182,6 @@ class AsyncResponseResource:
             session_id=session_id,
             user_id=user_id,
             trace_id=trace_id,
-            system_prompt=system_prompt,
             entrypoint="prism-event",
             graph_name=graph_name,
         )
