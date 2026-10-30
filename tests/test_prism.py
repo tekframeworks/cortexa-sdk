@@ -17,6 +17,7 @@ load_dotenv()
 
 CORTEXA_APP_ID = os.getenv("CORTEXA_APP_ID")
 CORTEXA_CLIENT_SECRET = os.getenv("CORTEXA_CLIENT_SECRET")
+CORTEXA_LLM_CONFIG_ID = os.getenv("CORTEXA_LLM_CONFIG_ID")
 BASE_URL = os.getenv("CORTEXA_CORE_BASE_URL", "http://127.0.0.1:8000")
 
 QUERY_TEXT: str = (
@@ -30,11 +31,13 @@ def test_prism_event_interaction() -> None:
     # Print debug info to verify variables are loaded properly inside the test
     print(f"DEBUG: App ID -> '{CORTEXA_APP_ID}'")
     print(f"DEBUG: Client Secret -> '{CORTEXA_CLIENT_SECRET}'")
+    print(f"DEBUG: LLM Config ID -> '{CORTEXA_LLM_CONFIG_ID}'")
     print(f"DEBUG: Base URL -> '{BASE_URL}'")
 
     with CortexaEnterpriseClient(
         app_id=CORTEXA_APP_ID,
         client_secret=CORTEXA_CLIENT_SECRET,
+        llm_config_id=CORTEXA_LLM_CONFIG_ID,
         _base_url_override=BASE_URL,
     ) as client:
         # Use entrypoint="prism-event" for detailed telemetry and module execution logs

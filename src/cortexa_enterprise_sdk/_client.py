@@ -35,6 +35,7 @@ class CortexaEnterpriseClient(BaseClient):
         self,
         app_id: str | None = None,
         client_secret: str | None = None,
+        llm_config_id: str | None = None,
         *,
         timeout: float = DEFAULT_TIMEOUT,
         max_retries: int = DEFAULT_MAX_RETRIES,
@@ -48,6 +49,7 @@ class CortexaEnterpriseClient(BaseClient):
 
         resolved_app_id = app_id or os.getenv("CORTEXA_APP_ID")
         resolved_client_secret = client_secret or os.getenv("CORTEXA_CLIENT_SECRET")
+        resolved_llm_config_id = llm_config_id or os.getenv("CORTEXA_LLM_CONFIG_ID")
 
         if not resolved_app_id or not resolved_client_secret:
             raise AuthenticationError(
@@ -58,6 +60,7 @@ class CortexaEnterpriseClient(BaseClient):
         super().__init__(
             app_id=resolved_app_id,
             client_secret=resolved_client_secret,
+            llm_config_id=resolved_llm_config_id,
             timeout=timeout,
             max_retries=max_retries,
             _base_url_override=base_url_override,
@@ -83,6 +86,7 @@ class AsyncCortexaEnterpriseClient(AsyncBaseClient):
         self,
         app_id: str | None = None,
         client_secret: str | None = None,
+        llm_config_id: str | None = None,
         *,
         timeout: float = DEFAULT_TIMEOUT,
         max_retries: int = DEFAULT_MAX_RETRIES,
@@ -97,6 +101,7 @@ class AsyncCortexaEnterpriseClient(AsyncBaseClient):
 
         resolved_app_id = app_id or os.getenv("CORTEXA_APP_ID")
         resolved_client_secret = client_secret or os.getenv("CORTEXA_CLIENT_SECRET")
+        resolved_llm_config_id = llm_config_id or os.getenv("CORTEXA_LLM_CONFIG_ID")
 
         if not resolved_app_id or not resolved_client_secret:
             raise AuthenticationError(
@@ -107,6 +112,7 @@ class AsyncCortexaEnterpriseClient(AsyncBaseClient):
         super().__init__(
             app_id=resolved_app_id,
             client_secret=resolved_client_secret,
+            llm_config_id=resolved_llm_config_id,
             timeout=timeout,
             max_retries=max_retries,
             _base_url_override=base_url_override,
@@ -124,6 +130,7 @@ class AsyncCortexaEnterpriseClient(AsyncBaseClient):
         self.live = LiveManager(
             app_id=self.app_id,
             client_secret=self.client_secret,
+            llm_config_id=self.llm_config_id,
             ws_url=self._ws_url,
         )
 

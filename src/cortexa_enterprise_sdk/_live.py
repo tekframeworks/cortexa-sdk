@@ -5,6 +5,7 @@ Bidirectional, real-time WebSocket connection management for live sessions using
 """
 
 import json
+import os
 from collections.abc import AsyncIterator
 from types import TracebackType
 
@@ -85,11 +86,13 @@ class LiveContextManager:
         ws_url: str,
         app_id: str,
         client_secret: str,
+        llm_config_id: str | None = None,
         config: LiveConnectConfig | None = None,
     ) -> None:
         self.ws_url = ws_url
         self.app_id = app_id
         self.client_secret = client_secret
+        self.llm_config_id = llm_config_id or os.getenv("CORTEXA_LLM_CONFIG_ID")
         self.config = config
         self._ws: ClientConnection | None = None
 
@@ -100,6 +103,7 @@ class LiveContextManager:
                 additional_headers={
                     "App-ID": self.app_id,
                     "Client-Secret": self.client_secret,
+                    "LLM-Config-ID": self.llm_config_id or "",
                 },
             )
             return LiveSession(self._ws, self.config)
@@ -121,9 +125,16 @@ class LiveContextManager:
 class LiveManager:
     """Namespace client resource for creating live sessions."""
 
-    def __init__(self, app_id: str, client_secret: str, ws_url: str) -> None:
+    def __init__(
+        self,
+        app_id: str,
+        client_secret: str,
+        ws_url: str,
+        llm_config_id: str | None = None,
+    ) -> None:
         self._app_id = app_id
         self._client_secret = client_secret
+        self._llm_config_id = llm_config_id
         self._ws_url = ws_url
 
     def connect(
@@ -135,5 +146,6 @@ class LiveManager:
             ws_url=self._ws_url,
             app_id=self._app_id,
             client_secret=self._client_secret,
+            llm_config_id=self._llm_config_id,
             config=config,
         )
