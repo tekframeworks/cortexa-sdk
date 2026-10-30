@@ -67,6 +67,7 @@ class BaseClient:
         self,
         app_id: str | None = None,
         client_secret: str | None = None,
+        llm_config_id: str | None = None,
         *,
         timeout: float = DEFAULT_TIMEOUT,
         max_retries: int = DEFAULT_MAX_RETRIES,
@@ -75,6 +76,7 @@ class BaseClient:
     ) -> None:
         self.app_id = app_id or os.getenv("CORTEXA_APP_ID", "")
         self.client_secret = client_secret or os.getenv("CORTEXA_CLIENT_SECRET", "")
+        self.llm_config_id = llm_config_id or os.getenv("CORTEXA_LLM_CONFIG_ID")
 
         if not self.app_id or not self.client_secret:
             raise AuthenticationError(
@@ -94,6 +96,7 @@ class BaseClient:
             headers={
                 "App-ID": self.app_id,
                 "Client-Secret": self.client_secret,
+                "LLM-Config-ID": self.llm_config_id or "",
                 "Content-Type": "application/json",
                 "Accept": "application/json",
             },
@@ -188,6 +191,7 @@ class AsyncBaseClient:
         self,
         app_id: str | None = None,
         client_secret: str | None = None,
+        llm_config_id: str | None = None,
         *,
         timeout: float = DEFAULT_TIMEOUT,
         max_retries: int = DEFAULT_MAX_RETRIES,
@@ -196,6 +200,7 @@ class AsyncBaseClient:
     ) -> None:
         self.app_id = app_id or os.getenv("CORTEXA_APP_ID", "")
         self.client_secret = client_secret or os.getenv("CORTEXA_CLIENT_SECRET", "")
+        self.llm_config_id = llm_config_id or os.getenv("CORTEXA_LLM_CONFIG_ID")
 
         if not self.app_id or not self.client_secret:
             raise AuthenticationError(
@@ -215,6 +220,7 @@ class AsyncBaseClient:
             headers={
                 "App-ID": self.app_id,
                 "Client-Secret": self.client_secret,
+                "LLM-Config-ID": self.llm_config_id or "",
                 "Content-Type": "application/json",
                 "Accept": "application/json",
             },

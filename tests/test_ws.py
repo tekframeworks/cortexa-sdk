@@ -24,6 +24,7 @@ BASE_URL: str = os.getenv("CORTEXA_CORE_BASE_URL", "") or os.getenv(
 )
 CORTEXA_APP_ID: str = os.getenv("CORTEXA_APP_ID", "")
 CORTEXA_CLIENT_SECRET: str = os.getenv("CORTEXA_CLIENT_SECRET", "")
+CORTEXA_LLM_CONFIG_ID: str = os.getenv("CORTEXA_LLM_CONFIG_ID", "")
 
 LOCAL_WS_URL: str = "ws://127.0.0.1:8000/api/core/graphs/prod/ws"
 QUERY_TEXT: str = (
@@ -46,6 +47,7 @@ async def run_websocket_demo() -> None:
         ws_url=LOCAL_WS_URL,
         app_id=CORTEXA_APP_ID,
         client_secret=CORTEXA_CLIENT_SECRET,
+        llm_config_id=CORTEXA_LLM_CONFIG_ID,
         config=config,
     ) as session:
 
@@ -102,6 +104,7 @@ def run_sync_demo() -> None:
     with CortexaEnterpriseClient(
         app_id=CORTEXA_APP_ID,
         client_secret=CORTEXA_CLIENT_SECRET,
+        llm_config_id=CORTEXA_LLM_CONFIG_ID,
         _base_url_override=BASE_URL,
     ) as client:
         response = client.interactions.create(
