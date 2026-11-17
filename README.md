@@ -66,32 +66,33 @@ CORTEXA_CORE_BASE_URL=https://dev.cortexaenterprise.ai # for dev testing
 Use `CortexaEnterpriseClient` in a synchronous context manager to interact with core reasoning graphs:
 
 ```python
-import os
-from dotenv import load_dotenv
 from cortexa_enterprise_sdk import CortexaEnterpriseClient
 
-load_dotenv()
+CORTEXA_APP_ID = ""
+CORTEXA_CLIENT_SECRET = ""
+CORTEXA_LLM_CONFIG_ID = ""
+# BASE_URL = ""  # Set to "" to use default production URL
+
+QUERY_TEXT: str = (
+    "According to the ICH Q1B photostability document in our knowledge base, "
+    "why must dark controls (protected samples) be placed alongside the authentic sample during light exposure?"
+)
 
 with CortexaEnterpriseClient(
-    app_id=os.getenv("CORTEXA_APP_ID"),
-    client_secret=os.getenv("CORTEXA_CLIENT_SECRET"),
-    _base_url_override=os.getenv("CORTEXA_CORE_BASE_URL", "http://127.0.0.1:8000"),
+    app_id=CORTEXA_APP_ID,
+    client_secret=CORTEXA_CLIENT_SECRET,
+    llm_config_id=CORTEXA_LLM_CONFIG_ID,
+    # base_url=BASE_URL,  # Uses public parameter instead of _base_url_override
 ) as client:
-    response = client.interactions.create(
-        query="According to the ICH Q1B photostability document, why must dark controls be placed alongside authentic samples?",
-        entrypoint="event",
-        graph_name="prod",
-    )
-    print(response.response)
+    # Print statement confirming the active target URL
+    print(f"INFO: Calling API endpoint at -> {client.base_url}")
 
-    # Optional: per-request system instructions
     response = client.interactions.create(
-        query="What is AWS?",
-        system_prompt="Answer in one short sentence.",
+        query=QUERY_TEXT,
         entrypoint="event",
         graph_name="prod",
     )
-    print(response.response)
+print(response)
 
 ```
 
@@ -134,24 +135,33 @@ asyncio.run(main())
 For granular module execution logs and detailed tracing metrics, specify `entrypoint="prism-event"`:
 
 ```python
-import os
-from dotenv import load_dotenv
 from cortexa_enterprise_sdk import CortexaEnterpriseClient
 
-load_dotenv()
+CORTEXA_APP_ID = ""
+CORTEXA_CLIENT_SECRET = ""
+CORTEXA_LLM_CONFIG_ID = ""
+# BASE_URL = ""  # Set to "" to use default production URL
+
+QUERY_TEXT: str = (
+    "According to the ICH Q1B photostability document in our knowledge base, "
+    "why must dark controls (protected samples) be placed alongside the authentic sample during light exposure?"
+)
 
 with CortexaEnterpriseClient(
-    app_id=os.getenv("CORTEXA_APP_ID"),
-    client_secret=os.getenv("CORTEXA_CLIENT_SECRET"),
-    _base_url_override=os.getenv("CORTEXA_CORE_BASE_URL", "http://127.0.0.1:8000"),
+    app_id=CORTEXA_APP_ID,
+    client_secret=CORTEXA_CLIENT_SECRET,
+    llm_config_id=CORTEXA_LLM_CONFIG_ID,
+    # base_url=BASE_URL,  # Uses public parameter instead of _base_url_override
 ) as client:
+    # Print statement confirming the active target URL
+    print(f"INFO: Calling API endpoint at -> {client.base_url}")
+
     response = client.interactions.create(
-        query="Explain the significance of dark controls in photostability testing.",
-        system_prompt="Answer in one short sentence.",
+        query=QUERY_TEXT,
         entrypoint="prism-event",
         graph_name="prod",
     )
-    print(response)
+print(response)
 
 ```
 

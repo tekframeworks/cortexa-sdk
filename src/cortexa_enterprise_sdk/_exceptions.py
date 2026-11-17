@@ -4,8 +4,6 @@ _exceptions.py
 Exception hierarchy for Cortexa Enterprise SDK errors.
 """
 
-from __future__ import annotations
-
 
 class CortexaError(Exception):
     """Base class for all exceptions raised by the Cortexa Enterprise SDK."""

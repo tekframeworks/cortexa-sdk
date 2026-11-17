@@ -4,8 +4,6 @@ types/request.py
 Type schemas for outgoing payloads sent to Cortexa Core API endpoints.
 """
 
-from __future__ import annotations
-
 from pydantic import BaseModel, Field
 
 
@@ -30,8 +28,7 @@ class PrismRequest(BaseModel):
         ..., description="Natural language prompt or instruction for Cortexa Core."
     )
     system_prompt: str | None = Field(
-        default=None,
-        description="Optional system instructions for this request.",
+        default=None, description="Optional system instructions for this request."
     )
     session_metadata: SessionMetadata | None = Field(
         default=None, description="Optional conversation and tracing context."

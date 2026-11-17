@@ -1,66 +1,26 @@
-"""
-tests/conftest.py
-
-Shared pytest fixtures across the test suite for the Cortexa Enterprise SDK.
-Automatically falls back to localhost if the core environment is offline.
-"""
-
-from __future__ import annotations
+"""Shared pytest fixtures for the Cortexa Enterprise SDK."""
 
 import copy
-import os
+from collections.abc import AsyncGenerator, Generator
 
-import httpx
 import pytest
-from dotenv import load_dotenv
+import pytest_asyncio
+import respx
+from respx import MockRouter
 
-from cortexa_enterprise_sdk import (
-    AsyncCortexaEnterpriseClient,
-    CortexaEnterpriseClient,
-)
+from cortexa_enterprise_sdk import AsyncCortexaEnterpriseClient, CortexaEnterpriseClient
 
-# Load variables from .env file
-load_dotenv()
-
-CORTEXA_APP_ID = os.getenv("CORTEXA_APP_ID")
-CORTEXA_CLIENT_SECRET = os.getenv("CORTEXA_CLIENT_SECRET")
-
-DEFAULT_DEV_URL = "https://dev.cortexaenterprise.ai"
-CORTEXA_CORE_BASE_URL: str = os.getenv("CORTEXA_CORE_BASE_URL", DEFAULT_DEV_URL)
-LOCAL_URL: str = os.getenv("CORTEXA_LOCAL_URL", "http://127.0.0.1:8000")
-
-
-def _resolve_test_base_url() -> str:
-    """Check core environment first; fall back to local if offline."""
-    env_override = os.getenv("CORTEXA_CORE_BASE_URL", DEFAULT_DEV_URL)
-
-    try:
-        # Heartbeat uses graph-namespaced ping endpoint with /api/core prefix
-        response = httpx.post(f"{env_override}/api/core/graphs/prod/ping", timeout=2.0)
-        if response.status_code < 500:
-            return env_override
-    except (httpx.RequestError, OSError):
-        print(
-            f"\n[Cortexa SDK Tests] Primary environment ({env_override}) is offline. "
-            f"Falling back to local development server ({LOCAL_URL})."
-        )
-
-    return LOCAL_URL
-
-
-TEST_BASE_URL: str = _resolve_test_base_url()
-
-# Graph-namespaced Endpoint URLs with /api/core prefix
-TEST_EVENT_URL: str = f"{TEST_BASE_URL}/api/core/graphs/prod/event"
-TEST_PRISM_EVENT_URL: str = f"{TEST_BASE_URL}/api/core/graphs/prod/prism-event"
-TEST_HEARTBEAT_URL: str = f"{TEST_BASE_URL}/api/core/graphs/prod/ping"
+CORTEXA_APP_ID = "app_id_test_placeholder"
+CORTEXA_CLIENT_SECRET = "client_secret_test_placeholder"
+CORTEXA_LLM_CONFIG_ID = "llm_config_test_placeholder"
+TEST_BASE_URL = "https://app.cortexaenterprise.ai"
 
 SAMPLE_RESPONSE: dict[str, object] = {
     "query": "What is Machine Learning",
     "response": (
-        "Machine Learning (ML) is a branch of artificial intelligence that"
-        " enables systems to learn and improve from experience without being"
-        " explicitly programmed."
+        "Machine Learning (ML) is a branch of artificial intelligence "
+        "that enables systems to learn and improve from experience "
+        "without being explicitly programmed."
     ),
     "ai_metadata": None,
     "decision_gate": None,
@@ -74,52 +34,60 @@ SAMPLE_RESPONSE: dict[str, object] = {
 }
 
 
+def pytest_configure(config: pytest.Config) -> None:
+    """Register custom pytest markers."""
+    config.addinivalue_line(
+        "markers", "integration: mark test as integration test against a live server"
+    )
+
+
+@pytest.fixture(autouse=True)
+def pass_through_local_integration() -> Generator[MockRouter, None, None]:
+    """Allow real network requests to localhost integration server through respx."""
+    with respx.mock(assert_all_called=False) as router:
+        router.route(host="127.0.0.1").pass_through()
+        yield router
+
+
+@pytest.fixture
+def mock_default_endpoints() -> Generator[MockRouter, None, None]:
+    """Mock default API endpoints for offline testing."""
+    with respx.mock(assert_all_called=False) as router:
+        for endpoint in ("ping", "event", "prism-event"):
+            router.post(f"{TEST_BASE_URL}/api/core/graphs/prod/{endpoint}").respond(
+                status_code=200, json=SAMPLE_RESPONSE
+            )
+
+        yield router
+
+
 @pytest.fixture
 def sample_response() -> dict[str, object]:
-    """Returns a fresh copy of the sample response JSON."""
     return copy.deepcopy(SAMPLE_RESPONSE)
 
 
 @pytest.fixture
-def sync_client() -> CortexaEnterpriseClient:
-    """Returns a pre-configured synchronous Cortexa enterprise client for unit tests."""
-    return CortexaEnterpriseClient(
+def sync_client() -> Generator[CortexaEnterpriseClient, None, None]:
+    """Provide a synchronous SDK client."""
+    with CortexaEnterpriseClient(
         app_id=CORTEXA_APP_ID,
         client_secret=CORTEXA_CLIENT_SECRET,
-        _base_url_override=TEST_BASE_URL,
-    )
+        llm_config_id=CORTEXA_LLM_CONFIG_ID,
+        base_url=TEST_BASE_URL,
+    ) as client:
+        yield client
 
 
-@pytest.fixture
-def async_client() -> AsyncCortexaEnterpriseClient:
-    """Returns a pre-configured asynchronous Cortexa enterprise client for unit tests."""
-    return AsyncCortexaEnterpriseClient(
+@pytest_asyncio.fixture
+async def async_client() -> AsyncGenerator[AsyncCortexaEnterpriseClient, None]:
+    """Provide an asynchronous SDK client."""
+    client = AsyncCortexaEnterpriseClient(
         app_id=CORTEXA_APP_ID,
         client_secret=CORTEXA_CLIENT_SECRET,
-        _base_url_override=TEST_BASE_URL,
+        llm_config_id=CORTEXA_LLM_CONFIG_ID,
+        base_url=TEST_BASE_URL,
     )
-
-
-@pytest.hookimpl(tryfirst=True)
-def pytest_collection_modifyitems(
-    session: pytest.Session, config: pytest.Config, items: list[pytest.Item]
-) -> None:
-    """Automatically skip live integration tests when running in GitHub Actions CI."""
-    if os.getenv("GITHUB_ACTIONS") != "true":
-        return
-
-    skip_ci = pytest.mark.skip(
-        reason="Skipping live integration test requiring active backend in GitHub CI"
-    )
-
-    # Target files requiring an active backend server
-    integration_files = (
-        "test_event.py",
-        "test_prism.py",
-        "test_prism_event.py",
-        "test_live.py",
-    )
-
-    for item in items:
-        if any(filename in item.nodeid for filename in integration_files):
-            item.add_marker(skip_ci)
+    try:
+        yield client
+    finally:
+        await client.close()

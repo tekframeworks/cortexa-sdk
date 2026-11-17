@@ -4,8 +4,6 @@ types/heartbeat.py
 Type schemas for health-check (heartbeat) responses from Cortexa Core.
 """
 
-from __future__ import annotations
-
 from pydantic import BaseModel, Field
 
 
