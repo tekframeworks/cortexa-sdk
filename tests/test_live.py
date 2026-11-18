@@ -1,19 +1,8 @@
-"""
-tests/test_live.py
+"""Mock-based tests for synchronous and asynchronous document lookups."""
 
-Integration smoke tests for synchronous and asynchronous live document lookups.
-Tests both standard and Prism graph-namespaced endpoints under /api/core/graphs/prod/.
-
-Runs against a live Cortexa Core instance when `CORTEXA_RUN_LIVE_TESTS=1`.
-"""
-
-from __future__ import annotations
-
-import os
-import sys
-
+import httpx
 import pytest
-from dotenv import load_dotenv
+import respx
 
 from cortexa_enterprise_sdk import (
     AsyncCortexaEnterpriseClient,
@@ -21,92 +10,74 @@ from cortexa_enterprise_sdk import (
 )
 from cortexa_enterprise_sdk.resources.response import EntrypointType
 
-# Load variables from .env file
-load_dotenv()
-
-LIVE_TEST_REASON: str = "Set CORTEXA_RUN_LIVE_TESTS=1 to run the live integration test."
-BASE_URL: str = os.getenv("CORTEXA_CORE_BASE_URL", "") or os.getenv(
-    "CORTEXA_CORE_URL", "https://dev.cortexaenterprise.ai"
-)
-CORTEXA_APP_ID: str = os.getenv("CORTEXA_APP_ID", "")
-CORTEXA_CLIENT_SECRET: str = os.getenv("CORTEXA_CLIENT_SECRET", "")
-
-QUERY_TEXT: str = (
+QUERY_TEXT = (
     "According to the ICH Q1B photostability document in our knowledge base, "
-    "why must dark controls (protected samples) be placed alongside the authentic sample during light exposure?"
+    "why must dark controls (protected samples) be placed alongside the "
+    "authentic sample during light exposure?"
 )
 
+TEST_BASE_URL = "https://app.cortexaenterprise.ai"
 
-@pytest.mark.skipif(
-    os.getenv("CORTEXA_RUN_LIVE_TESTS") != "1",
-    reason=LIVE_TEST_REASON,
-)
+
 @pytest.mark.parametrize(
-    "entrypoint, expected_endpoint",
-    [
-        ("event", "/api/core/graphs/prod/event"),
-        ("prism-event", "/api/core/graphs/prod/prism-event"),
-    ],
+    "entrypoint",
+    ["event", "prism-event"],
 )
-def test_live_sync_document_lookup(
-    entrypoint: EntrypointType, expected_endpoint: str
+@respx.mock
+def test_mock_sync_document_lookup(
+    sync_client: CortexaEnterpriseClient,
+    sample_response: dict[str, object],
+    entrypoint: EntrypointType,
 ) -> None:
-    """Smoke test synchronous document lookup targeting graph-namespaced routes."""
-    with CortexaEnterpriseClient(
-        app_id=CORTEXA_APP_ID,
-        client_secret=CORTEXA_CLIENT_SECRET,
-        _base_url_override=BASE_URL,
-    ) as client:
-        response = client.interactions.create(
-            query=QUERY_TEXT, entrypoint=entrypoint, graph_name="prod"
-        )
+    endpoint = f"{TEST_BASE_URL}/api/core/graphs/prod/{entrypoint}"
+
+    route = respx.post(endpoint).mock(
+        return_value=httpx.Response(200, json=sample_response)
+    )
+
+    response = sync_client.interactions.create(
+        query=QUERY_TEXT,
+        entrypoint=entrypoint,
+        graph_name="prod",
+    )
 
     assert response.response is not None
     assert isinstance(response.query, str)
     assert isinstance(response.response, str)
-    assert len(response.response.strip()) > 0
-
-    sys.stdout.write(
-        f"\n--- Sync Live Document Lookup [entrypoint={entrypoint} -> {expected_endpoint}] ---\n"
-    )
-    sys.stdout.write(response.response)
-    sys.stdout.write("\n")
-    sys.stdout.flush()
+    assert response.response.strip()
+    assert route.called
+    assert str(route.calls.last.request.url) == endpoint
 
 
 @pytest.mark.asyncio
-@pytest.mark.skipif(
-    os.getenv("CORTEXA_RUN_LIVE_TESTS") != "1",
-    reason=LIVE_TEST_REASON,
-)
 @pytest.mark.parametrize(
-    "entrypoint, expected_endpoint",
-    [
-        ("event", "/api/core/graphs/prod/event"),
-        ("prism-event", "/api/core/graphs/prod/prism-event"),
-    ],
+    "entrypoint",
+    ["event", "prism-event"],
 )
-async def test_live_async_document_lookup(
-    entrypoint: EntrypointType, expected_endpoint: str
+@respx.mock
+async def test_mock_async_document_lookup(
+    async_client: AsyncCortexaEnterpriseClient,
+    sample_response: dict[str, object],
+    entrypoint: EntrypointType,
 ) -> None:
-    """Smoke test asynchronous document lookup targeting graph-namespaced routes."""
-    async with AsyncCortexaEnterpriseClient(
-        app_id=CORTEXA_APP_ID,
-        client_secret=CORTEXA_CLIENT_SECRET,
-        _base_url_override=BASE_URL,
-    ) as client:
-        response = await client.interactions.create(
-            query=QUERY_TEXT, entrypoint=entrypoint, graph_name="prod"
+    endpoint = f"{TEST_BASE_URL}/api/core/graphs/prod/{entrypoint}"
+
+    route = respx.post(endpoint).mock(
+        return_value=httpx.Response(200, json=sample_response)
+    )
+
+    try:
+        response = await async_client.interactions.create(
+            query=QUERY_TEXT,
+            entrypoint=entrypoint,
+            graph_name="prod",
         )
 
-    assert response.response is not None
-    assert isinstance(response.query, str)
-    assert isinstance(response.response, str)
-    assert len(response.response.strip()) > 0
-
-    sys.stdout.write(
-        f"\n--- Async Live Document Lookup [entrypoint={entrypoint} -> {expected_endpoint}] ---\n"
-    )
-    sys.stdout.write(response.response)
-    sys.stdout.write("\n")
-    sys.stdout.flush()
+        assert response.response is not None
+        assert isinstance(response.query, str)
+        assert isinstance(response.response, str)
+        assert response.response.strip()
+        assert route.called
+        assert str(route.calls.last.request.url) == endpoint
+    finally:
+        await async_client.close()

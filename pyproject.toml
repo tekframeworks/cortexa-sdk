@@ -1,6 +1,6 @@
 [project]
 name = "cortexa_enterprise_sdk"
-version = "0.1.0"
+version = "2026.11.12"
 description = "Cortexa Enterprise Python SDK"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -28,6 +28,7 @@ dev = [
     "mypy>=1.13.0",
     "pytest>=9.1.1",
     "pytest-asyncio>=1.4.0",
+    "pytest-cov>=7.1.0",
     "respx>=0.23.1",
     "ruff>=0.16.5",
 ]

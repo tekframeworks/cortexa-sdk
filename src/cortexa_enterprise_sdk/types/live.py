@@ -4,8 +4,6 @@ types/live.py
 Type schemas for real-time WebSocket / Live API sessions.
 """
 
-from __future__ import annotations
-
 from pydantic import BaseModel, Field
 
 
@@ -20,7 +18,7 @@ class LiveServerContent(BaseModel):
     """Content emitted by Cortexa Core during live execution."""
 
     text: str | None = None
-    node: str | None = None  # e.g., "DecisionGate", "Composer"
+    node: str | None = None
     status: str | None = None
     turn_complete: bool = False
 
@@ -28,13 +26,11 @@ class LiveServerContent(BaseModel):
 class LiveServerResponse(BaseModel):
     """Encapsulates WebSocket server events and streaming frames."""
 
-    type: str  # e.g., "server_content", "system", "error"
+    type: str
     server_content: LiveServerContent | None = None
     raw_data: dict[str, object] | None = Field(default=None, exclude=True)
 
     @property
     def text(self) -> str:
         """Convenience property to extract text payload from server content."""
-        if self.server_content and self.server_content.text:
-            return self.server_content.text
-        return ""
+        return (self.server_content and self.server_content.text) or ""

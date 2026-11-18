@@ -4,8 +4,6 @@ cortexa_enterprise_sdk
 Public entry points and types for the Cortexa Enterprise Core Python SDK.
 """
 
-from __future__ import annotations
-
 from ._client import (
     AsyncCortexaClient,
     AsyncCortexaEnterpriseClient,
