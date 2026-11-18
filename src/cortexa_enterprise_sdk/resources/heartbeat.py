@@ -4,22 +4,39 @@ resources/heartbeat.py
 Manages lightweight heartbeat and health-check interactions with Cortexa Core and local environments.
 """
 
-from __future__ import annotations
-
-import os
-from typing import TYPE_CHECKING
-
 import httpx
 
+from .._base_client import AsyncBaseClient, BaseClient
 from ..types.heartbeat import HeartbeatResponse
 
-if TYPE_CHECKING:
-    from .._base_client import AsyncBaseClient, BaseClient
-
 HEARTBEAT_PATH = "/api/core/graphs/{graph_name}/ping"
-DEFAULT_BASE_URL = os.getenv(
-    "CORTEXA_CORE_BASE_URL", "https://dev.cortexaenterprise.ai"
-)
+DEFAULT_BASE_URL = "https://app.cortexaenterprise.ai"
+
+
+def _check_external_ping(base_url: str, endpoint: str) -> dict[str, object]:
+    try:
+        with httpx.Client(timeout=3.0) as client:
+            resp = client.post(f"{base_url.rstrip('/')}{endpoint}", json={})
+            return (
+                resp.json()
+                if resp.status_code == 200
+                else {"status": "error", "code": resp.status_code}
+            )
+    except (httpx.RequestError, OSError) as e:
+        return {"status": "unreachable", "error": str(e)}
+
+
+async def _check_external_ping_async(base_url: str, endpoint: str) -> dict[str, object]:
+    try:
+        async with httpx.AsyncClient(timeout=3.0) as client:
+            resp = await client.post(f"{base_url.rstrip('/')}{endpoint}", json={})
+            return (
+                resp.json()
+                if resp.status_code == 200
+                else {"status": "error", "code": resp.status_code}
+            )
+    except (httpx.RequestError, OSError) as e:
+        return {"status": "unreachable", "error": str(e)}
 
 
 class HeartbeatResource:
@@ -29,40 +46,24 @@ class HeartbeatResource:
         self._client = client
 
     def heartbeat(
-        self, check_local: bool = False, graph_name: str = "default"
+        self,
+        check_local: bool = False,
+        graph_name: str = "default",
+        base_url: str = DEFAULT_BASE_URL,
     ) -> HeartbeatResponse | dict[str, object]:
-        """
-        Verify connection and authentication status with Cortexa Core via heartbeat.
-        If check_local is True, also verifies connection against local or environment endpoints.
-        """
-        base_url = os.getenv("CORTEXA_CORE_BASE_URL", DEFAULT_BASE_URL)
+        """Verify connection and authentication status with Cortexa Core via heartbeat."""
         endpoint = HEARTBEAT_PATH.format(graph_name=graph_name)
-
-        primary_data = self._client.post(endpoint, json={})
-        primary_response = HeartbeatResponse.model_validate(primary_data)
+        primary_response = HeartbeatResponse.model_validate(
+            self._client.post(endpoint, json={})
+        )
 
         if not check_local:
             return primary_response
 
-        local_result: dict[str, object] = {
+        return {
             "core": primary_response.model_dump(),
-            "local": None,
+            "local": _check_external_ping(base_url, endpoint),
         }
-        try:
-            target_url = f"{base_url.rstrip('/')}{endpoint}"
-            with httpx.Client(timeout=3.0) as temp_client:
-                resp = temp_client.post(target_url, json={})
-                if resp.status_code == 200:
-                    local_result["local"] = resp.json()
-                else:
-                    local_result["local"] = {
-                        "status": "error",
-                        "code": resp.status_code,
-                    }
-        except (httpx.RequestError, OSError) as e:
-            local_result["local"] = {"status": "unreachable", "error": str(e)}
-
-        return local_result
 
 
 class AsyncHeartbeatResource:
@@ -72,37 +73,21 @@ class AsyncHeartbeatResource:
         self._client = client
 
     async def heartbeat(
-        self, check_local: bool = False, graph_name: str = "default"
+        self,
+        check_local: bool = False,
+        graph_name: str = "default",
+        base_url: str = DEFAULT_BASE_URL,
     ) -> HeartbeatResponse | dict[str, object]:
-        """
-        Verify connection and authentication status with Cortexa Core asynchronously via heartbeat.
-        If check_local is True, also verifies connection against local or environment endpoints.
-        """
-        base_url = os.getenv("CORTEXA_CORE_BASE_URL", DEFAULT_BASE_URL)
+        """Verify connection and authentication status with Cortexa Core asynchronously via heartbeat."""
         endpoint = HEARTBEAT_PATH.format(graph_name=graph_name)
-
-        primary_data = await self._client.post(endpoint, json={})
-        primary_response = HeartbeatResponse.model_validate(primary_data)
+        primary_response = HeartbeatResponse.model_validate(
+            await self._client.post(endpoint, json={})
+        )
 
         if not check_local:
             return primary_response
 
-        local_result: dict[str, object] = {
+        return {
             "core": primary_response.model_dump(),
-            "local": None,
+            "local": await _check_external_ping_async(base_url, endpoint),
         }
-        try:
-            target_url = f"{base_url.rstrip('/')}{endpoint}"
-            async with httpx.AsyncClient(timeout=3.0) as temp_client:
-                resp = await temp_client.post(target_url, json={})
-                if resp.status_code == 200:
-                    local_result["local"] = resp.json()
-                else:
-                    local_result["local"] = {
-                        "status": "error",
-                        "code": resp.status_code,
-                    }
-        except (httpx.RequestError, OSError) as e:
-            local_result["local"] = {"status": "unreachable", "error": str(e)}
-
-        return local_result
