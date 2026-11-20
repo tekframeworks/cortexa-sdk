@@ -23,7 +23,7 @@ from ._exceptions import (
 )
 from ._version import __version__
 from .types.live import LiveConnectConfig, LiveServerContent, LiveServerResponse
-from .types.request import PrismRequest, SessionMetadata
+from .types.request import Evidence, PrismRequest, SessionMetadata
 from .types.response import PrismResponse
 
 # Convenience Aliases
@@ -42,6 +42,7 @@ __all__ = [
     "CortexaClient",
     "CortexaEnterpriseClient",
     "CortexaError",
+    "Evidence",
     "InternalServerError",
     "LiveConnectConfig",
     "LiveServerContent",

@@ -140,6 +140,20 @@ def test_create_sends_session_metadata(sample_response):
 
 
 @respx.mock
+def test_create_sends_context(sample_response):
+    route = respx.post(url__regex=ANY_INVOKE_PATTERN).mock(
+        return_value=httpx.Response(200, json=sample_response)
+    )
+    context = [{"content": "Buy thesis chunk.", "metadata": {"file_name": "a.pdf"}}]
+
+    with make_client() as client:
+        client.interactions.create(query="Hello", context=context)
+
+    payload = json.loads(route.calls.last.request.content)
+    assert payload["context"] == context
+
+
+@respx.mock
 def test_authentication_error():
     respx.post(url__regex=ANY_INVOKE_PATTERN).mock(
         return_value=httpx.Response(401, json={"detail": "bad credentials"})
