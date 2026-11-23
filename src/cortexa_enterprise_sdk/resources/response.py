@@ -26,11 +26,9 @@ def _build_payload(
     system_prompt: str | None = None,
     context: list[dict[str, object]] | None = None,
 ) -> dict[str, object]:
-    if context is None: context = []
-    payload: dict[str, object] = {
-        "query": query,
-        "context": context
-    }
+    if context is None:
+        context = []
+    payload: dict[str, object] = {"query": query, "context": context}
     if system_prompt is not None:
         payload["system_prompt"] = system_prompt
     if any((session_id, user_id, trace_id)):
