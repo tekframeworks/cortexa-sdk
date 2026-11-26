@@ -8,8 +8,6 @@ dependencies = [
     "dotenv>=0.9.9",
     "httpx>=0.28.1",
     "pydantic>=2.0.0",
-    "sphinx>=9.1.1",
-    "sphinx-rtd-theme>=3.1.0",
     "websockets>=17.1",
 ]
 
@@ -25,6 +23,11 @@ packages = ["src/cortexa_enterprise_sdk"]
 include = ["*.py", "*.pyi", "*.ipynb"]
 
 [dependency-groups]
+docs = [
+    "sphinx>=9.1.1",
+    "sphinx-rtd-theme>=3.1.0",
+]
+
 dev = [
     "anyio>=4.0.0",
     "mypy>=1.13.0",

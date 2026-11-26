@@ -1,10 +1,14 @@
-cortexa_enterprise_sdk Documentation
+
+Cortexa Enterprise SDK Documentation
 ====================================
 
-Welcome to the documentation for **cortexa_enterprise_sdk**.
+Welcome to the **Cortexa Enterprise SDK** documentation.
+
+This documentation explains how to install, configure, and
+integrate the SDK into your Python applications.
 
 .. toctree::
    :maxdepth: 2
-   :caption: Contents:
+   :caption: Documentation
 
    api

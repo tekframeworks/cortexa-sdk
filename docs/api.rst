@@ -1,56 +1,37 @@
+
 API Reference
 =============
 
-Package Entrypoint
-------------------
+Welcome to the Cortexa Enterprise SDK API Reference.
 
-.. automodule:: cortexa_enterprise_sdk
-   :members:
-   :undoc-members:
-   :show-inheritance:
+This documentation describes the public interfaces supported
+for customer integrations.
+
+Client
+------
+
+The SDK client provides the entry point for interacting with
+the Cortexa Enterprise platform.
 
 Resources
 ---------
 
-.. automodule:: cortexa_enterprise_sdk.resources
-   :members:
-   :undoc-members:
-   :show-inheritance:
+The SDK provides resources for supported operations:
 
-.. automodule:: cortexa_enterprise_sdk.resources.heartbeat
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-.. automodule:: cortexa_enterprise_sdk.resources.response
-   :members:
-   :undoc-members:
-   :show-inheritance:
+* Event interactions
+* Heartbeat interactions
+* Live interactions
 
 Types
 -----
 
-.. automodule:: cortexa_enterprise_sdk.types
-   :members:
-   :undoc-members:
-   :show-inheritance:
+The SDK provides request and response types for supported
+public operations.
 
-.. automodule:: cortexa_enterprise_sdk.types.heartbeat
-   :members:
-   :undoc-members:
-   :show-inheritance:
+Refer to the usage examples for integration guidance.
 
-.. automodule:: cortexa_enterprise_sdk.types.live
-   :members:
-   :undoc-members:
-   :show-inheritance:
+.. note::
 
-.. automodule:: cortexa_enterprise_sdk.types.request
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-.. automodule:: cortexa_enterprise_sdk.types.response
-   :members:
-   :undoc-members:
-   :show-inheritance:
+   This reference documents supported public interfaces only.
+   Internal SDK implementation modules are not part of the
+   documented public API.
