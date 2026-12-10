@@ -1,3 +1,4 @@
+
 import os
 import sys
 from pathlib import Path
@@ -19,8 +20,9 @@ extensions = [
 templates_path = ["_templates"]
 exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 
+# HTML configuration
 html_theme = "sphinx_rtd_theme"
-html_baseurl = os.environ.get("READTHEDOCS_CANONICAL_URL", "/")
+html_baseurl = os.environ.get("READTHEDOCS_CANONICAL_URL", "")
 
 html_theme_options = {
     "navigation_depth": 4,
@@ -28,11 +30,12 @@ html_theme_options = {
     "sticky_navigation": True,
 }
 
+# External documentation references
 intersphinx_mapping = {
     "python": ("https://docs.python.org/3", None),
 }
 
-# Document only explicitly selected members.
+# Autodoc configuration
 autodoc_default_options = {
     "members": True,
     "undoc-members": False,
@@ -42,10 +45,12 @@ autodoc_default_options = {
     "show-inheritance": False,
 }
 
-# Keep API documentation focused on signatures and descriptions.
 autodoc_typehints = "description"
 autodoc_class_signature = "separated"
 
-# Do not generate or display source-code pages.
+# Documentation output configuration
 html_show_sourcelink = False
 html_copy_source = False
+
+# Treat documentation warnings as build errors.
+nitpicky = True
