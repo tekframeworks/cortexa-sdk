@@ -5,11 +5,9 @@ Manages interaction execution endpoints: standard event, detailed prism-event, a
 """
 
 from typing import Literal
-from typing import Literal
 
 from pydantic import ValidationError
 
-from .._base_client import AsyncBaseClient, BaseClient
 from .._base_client import AsyncBaseClient, BaseClient
 from ..types.response import HeartbeatResponse, PrismResponse
 
@@ -27,12 +25,7 @@ def _build_payload(
     trace_id: str | None = None,
     system_prompt: str | None = None,
     context: list[dict[str, object]] | None = None,
-    system_prompt: str | None = None,
 ) -> dict[str, object]:
-    payload: dict[str, object] = {"query": query}
-    if system_prompt is not None:
-        payload["system_prompt"] = system_prompt
-    if any((session_id, user_id, trace_id)):
     if context is None:
         context = []
     payload: dict[str, object] = {"query": query, "context": context}
@@ -40,13 +33,6 @@ def _build_payload(
         payload["system_prompt"] = system_prompt
     if any((session_id, user_id, trace_id)):
         payload["session_metadata"] = {
-            k: v
-            for k, v in [
-                ("session_id", session_id),
-                ("user_id", user_id),
-                ("trace_id", trace_id),
-            ]
-            if v is not None
             k: v
             for k, v in [
                 ("session_id", session_id),
@@ -70,17 +56,6 @@ def _resolve_endpoint(entrypoint: str, graph_name: str = "default") -> str:
             f"Invalid entrypoint '{entrypoint}'. Expected 'event', 'prism-event', or 'heartbeat'."
         )
     return path.format(graph_name=graph_name)
-    paths = {
-        "event": EVENT_PATH,
-        "prism-event": EVENT_PRISM_PATH,
-        "heartbeat": HEARTBEAT_PATH,
-    }
-    path = paths.get(entrypoint.lower().replace("_", "-"))
-    if not path:
-        raise ValueError(
-            f"Invalid entrypoint '{entrypoint}'. Expected 'event', 'prism-event', or 'heartbeat'."
-        )
-    return path.format(graph_name=graph_name)
 
 
 def _parse_response(
@@ -90,25 +65,10 @@ def _parse_response(
         parsed = PrismResponse.model_validate(data)
     except (ValidationError, ValueError, KeyError, TypeError):
         text = str(
-        text = str(
             data.get("response") or data.get("answer") or data.get("output") or ""
         )
         parsed = PrismResponse(query=str(data.get("query", query)), response=text)
-        parsed = PrismResponse(query=str(data.get("query", query)), response=text)
 
-    if entrypoint.lower().replace("_", "-") == "event":
-        for field in (
-            "ai_metadata",
-            "decision_gate",
-            "intent_classifier",
-            "workload_classifier",
-            "collector",
-            "challenger",
-            "planner",
-            "communicator",
-            "composer",
-        ):
-            setattr(parsed, field, None)
     if entrypoint.lower().replace("_", "-") == "event":
         for field in (
             "ai_metadata",
@@ -136,17 +96,6 @@ def _parse_heartbeat(response_data: object) -> HeartbeatResponse:
         )
 
 
-def _parse_heartbeat(response_data: object) -> HeartbeatResponse:
-    try:
-        return HeartbeatResponse.model_validate(response_data)
-    except (ValidationError, ValueError):
-        data = response_data if isinstance(response_data, dict) else {}
-        return HeartbeatResponse(
-            status=str(data.get("status", "ok")),
-            message=str(data.get("message", "pong")),
-        )
-
-
 class ResponseResource:
     """Synchronous resource for Cortexa Enterprise Core interactions."""
 
@@ -161,23 +110,10 @@ class ResponseResource:
         user_id: str | None = None,
         trace_id: str | None = None,
         system_prompt: str | None = None,
-        system_prompt: str | None = None,
         context: list[dict[str, object]] | None = None,
         entrypoint: EntrypointType = "event",
         graph_name: str = "prod",
     ) -> PrismResponse:
-        payload = _build_payload(
-            query,
-            session_id=session_id,
-            user_id=user_id,
-            trace_id=trace_id,
-            system_prompt=system_prompt,
-        )
-        return _parse_response(
-            self._client.post(_resolve_endpoint(entrypoint, graph_name), json=payload),
-            query,
-            entrypoint,
-        )
         payload = _build_payload(
             query,
             session_id=session_id,
@@ -200,7 +136,6 @@ class ResponseResource:
         user_id: str | None = None,
         trace_id: str | None = None,
         system_prompt: str | None = None,
-        system_prompt: str | None = None,
         context: list[dict[str, object]] | None = None,
         graph_name: str = "prod",
     ) -> PrismResponse:
@@ -210,16 +145,12 @@ class ResponseResource:
             user_id=user_id,
             trace_id=trace_id,
             system_prompt=system_prompt,
-            system_prompt=system_prompt,
             context=context,
             entrypoint="prism-event",
             graph_name=graph_name,
         )
 
     def heartbeat(self, graph_name: str = "prod") -> HeartbeatResponse:
-        return _parse_heartbeat(
-            self._client.post(_resolve_endpoint("heartbeat", graph_name), json={})
-        )
         return _parse_heartbeat(
             self._client.post(_resolve_endpoint("heartbeat", graph_name), json={})
         )
@@ -239,22 +170,10 @@ class AsyncResponseResource:
         user_id: str | None = None,
         trace_id: str | None = None,
         system_prompt: str | None = None,
-        system_prompt: str | None = None,
         context: list[dict[str, object]] | None = None,
         entrypoint: EntrypointType = "event",
         graph_name: str = "prod",
     ) -> PrismResponse:
-        payload = _build_payload(
-            query,
-            session_id=session_id,
-            user_id=user_id,
-            trace_id=trace_id,
-            system_prompt=system_prompt,
-        )
-        resp = await self._client.post(
-            _resolve_endpoint(entrypoint, graph_name), json=payload
-        )
-        return _parse_response(resp, query, entrypoint)
         payload = _build_payload(
             query,
             session_id=session_id,
@@ -276,7 +195,6 @@ class AsyncResponseResource:
         user_id: str | None = None,
         trace_id: str | None = None,
         system_prompt: str | None = None,
-        system_prompt: str | None = None,
         context: list[dict[str, object]] | None = None,
         graph_name: str = "prod",
     ) -> PrismResponse:
@@ -286,17 +204,12 @@ class AsyncResponseResource:
             user_id=user_id,
             trace_id=trace_id,
             system_prompt=system_prompt,
-            system_prompt=system_prompt,
             context=context,
             entrypoint="prism-event",
             graph_name=graph_name,
         )
 
     async def heartbeat(self, graph_name: str = "prod") -> HeartbeatResponse:
-        resp = await self._client.post(
-            _resolve_endpoint("heartbeat", graph_name), json={}
-        )
-        return _parse_heartbeat(resp)
         resp = await self._client.post(
             _resolve_endpoint("heartbeat", graph_name), json={}
         )
