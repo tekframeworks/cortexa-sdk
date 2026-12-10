@@ -1,292 +1,262 @@
-**Cortexa Enterprise Python SDK**, with complete support for both synchronous (`CortexaEnterpriseClient`) and asynchronous (`AsyncCortexaEnterpriseClient`) operations, dual entrypoints (`event` and `prism-event`), enterprise credentials (`app_id` and `client_secret`), live WebSocket streaming, and test execution instructions.
-
----
-
 # Cortexa Enterprise Python SDK
 
-Python SDK for the **Cortexa Enterprise Core** reasoning API. It provides robust enterprise clients (`CortexaEnterpriseClient` and `AsyncCortexaEnterpriseClient`) with support for synchronous and asynchronous blocking/non-blocking operations, dual entrypoints (`event` and `prism-event`), enterprise authentication via `app_id` and `client_secret`, automatic retries, health checks via ping, and real-time bidirectional WebSocket streaming.
-
----
-
-## Table of Contents
-
-1. [Features]
-2. [Installation]
-3. [Configuration]
-4. [Usage Guide]
-* [Synchronous Client (`event`)]
-* [Asynchronous Client (`AsyncCortexaEnterpriseClient`)]
-* [Prism Telemetry Event (`prism-event`)]
-* [Live WebSocket API]
-5. [Error Handling]
-6. [Running Tests]
-
----
+Python SDK for interacting with Cortexa Enterprise Core through synchronous, asynchronous, and streaming interfaces. The SDK provides enterprise authentication, typed request and response models, support for both standard reasoning (`event`) and telemetry workflows (`prism-event`), and real-time WebSocket streaming.
 
 ## Features
 
-* **Synchronous & Asynchronous Support**: Fully compatible with standard blocking workflows (`CortexaEnterpriseClient`) and asynchronous coroutines (`AsyncCortexaEnterpriseClient`).
-* **Enterprise Authentication**: Secure connection handshake using enterprise application credentials (`app_id` and `client_secret`).
-* **Dual Core Entrypoints**: Support for standard reasoning execution (`event`) and granular telemetry/module execution logs (`prism-event`).
-* **Typed Pydantic Models**: Full validation and autocomplete support for requests, responses, and session metadata.
-* **Optional System Instructions**: Pass `system_prompt` on `interactions.create` to supply per-request system instructions (defaults apply when omitted).
-* **Live WebSocket Streaming**: Persistent bidirectional real-time text streaming over websockets (`/api/core/graphs/{graph_name}/ws`).
-* **Robust Error Handling**: Explicit exceptions for authentication failures, bad requests, rate limits, and connection drops.
-
----
+- Synchronous client (`CortexaEnterpriseClient`)
+- Asynchronous client (`AsyncCortexaEnterpriseClient`)
+- Enterprise authentication using `app_id`, `client_secret`, and `llm_config_id`
+- Support for both `event` and `prism-event` entrypoints
+- Typed request and response models
+- Real-time WebSocket streaming
+- Structured error handling and retry support
 
 ## Installation
 
-Add the enterprise SDK to your project using `uv` or `pip`:
+Install the SDK using `uv`:
 
 ```bash
 uv pip install dist/cortexa_enterprise_sdk-0.1.0-py3-none-any.whl
 ```
 
----
+## Authentication
 
-## Configuration
+Configure the required environment variables:
 
-Set up your environment variables (typically in a `.env` file) with your enterprise application credentials and core base URL:
-
-```env
-CORTEXA_APP_ID=your_app_id
-CORTEXA_CLIENT_SECRET=your_client_secret
-CORTEXA_CORE_BASE_URL=http://127.0.0.1:8000 # for Localhost testing
-CORTEXA_CORE_BASE_URL=https://dev.cortexaenterprise.ai # for dev testing
-
+```bash
+CORTEXA_APP_ID=<your-app-id>
+CORTEXA_CLIENT_SECRET=<your-client-secret>
+CORTEXA_LLM_CONFIG_ID=<your-llm-config-id>
+CORTEXA_CORE_BASE_URL=<enterprise-endpoint>
 ```
 
----
+The endpoint is provided by your Cortexa administrator.
 
-## Usage Guide
+The SDK does not automatically read these environment variables. Read them from your environment and pass them explicitly when creating a client.
 
-### Synchronous Client (`event`)
-
-Use `CortexaEnterpriseClient` in a synchronous context manager to interact with core reasoning graphs:
+## Quick Start
 
 ```python
+import os
+
 from cortexa_enterprise_sdk import CortexaEnterpriseClient
 
-CORTEXA_APP_ID = ""
-CORTEXA_CLIENT_SECRET = ""
-CORTEXA_LLM_CONFIG_ID = ""
-# BASE_URL = ""  # Set to "" to use default production URL
-
-QUERY_TEXT: str = (
-    "According to the ICH Q1B photostability document in our knowledge base, "
-    "why must dark controls (protected samples) be placed alongside the authentic sample during light exposure?"
-)
+CORTEXA_CORE_BASE_URL: str = os.environ["CORTEXA_CORE_BASE_URL"]
 
 with CortexaEnterpriseClient(
-    app_id=CORTEXA_APP_ID,
-    client_secret=CORTEXA_CLIENT_SECRET,
-    llm_config_id=CORTEXA_LLM_CONFIG_ID,
-    # base_url=BASE_URL,  # Uses public parameter instead of _base_url_override
+    app_id=os.environ["CORTEXA_APP_ID"],
+    client_secret=os.environ["CORTEXA_CLIENT_SECRET"],
+    llm_config_id=os.environ["CORTEXA_LLM_CONFIG_ID"],
+    base_url=CORTEXA_CORE_BASE_URL,
 ) as client:
-    # Print statement confirming the active target URL
-    print(f"INFO: Calling API endpoint at -> {client.base_url}")
-
     response = client.interactions.create(
-        query=QUERY_TEXT,
+        query="Hello",
         entrypoint="event",
         graph_name="prod",
     )
-print(response)
 
+    print(response)
 ```
 
----
+## Synchronous Client
 
-### Asynchronous Client (`AsyncCortexaEnterpriseClient`)
+Use `CortexaEnterpriseClient` for synchronous interactions.
 
-Use `AsyncCortexaEnterpriseClient` within an `asyncio` loop for non-blocking asynchronous interaction:
+```python
+import os
+
+from cortexa_enterprise_sdk import CortexaEnterpriseClient
+
+CORTEXA_CORE_BASE_URL: str = os.environ["CORTEXA_CORE_BASE_URL"]
+
+with CortexaEnterpriseClient(
+    app_id=os.environ["CORTEXA_APP_ID"],
+    client_secret=os.environ["CORTEXA_CLIENT_SECRET"],
+    llm_config_id=os.environ["CORTEXA_LLM_CONFIG_ID"],
+    base_url=CORTEXA_CORE_BASE_URL,
+) as client:
+    response = client.interactions.create(
+        query="What is machine learning?",
+        entrypoint="event",
+        graph_name="prod",
+    )
+
+    print(response)
+```
+
+## Asynchronous Client
+
+Use `AsyncCortexaEnterpriseClient` for non-blocking asynchronous interactions.
 
 ```python
 import asyncio
 import os
-from dotenv import load_dotenv
+
 from cortexa_enterprise_sdk import AsyncCortexaEnterpriseClient
 
-load_dotenv()
 
-async def main():
+async def main() -> None:
+    CORTEXA_CORE_BASE_URL: str = os.environ["CORTEXA_CORE_BASE_URL"]
+
     async with AsyncCortexaEnterpriseClient(
-        app_id=os.getenv("CORTEXA_APP_ID"),
-        client_secret=os.getenv("CORTEXA_CLIENT_SECRET"),
-        _base_url_override=os.getenv("CORTEXA_CORE_BASE_URL", "http://127.0.0.1:8000"),
+        app_id=os.environ["CORTEXA_APP_ID"],
+        client_secret=os.environ["CORTEXA_CLIENT_SECRET"],
+        llm_config_id=os.environ["CORTEXA_LLM_CONFIG_ID"],
+        base_url=CORTEXA_CORE_BASE_URL,
+        graph_name="prod",
     ) as client:
         response = await client.interactions.create(
-            query="What is Machine Learning?",
-            system_prompt="Answer in one short sentence.",
+            query="What is machine learning?",
             entrypoint="event",
             graph_name="prod",
         )
-        print(response.response)
 
-asyncio.run(main())
+        print(response)
 
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
----
+## Prism Telemetry Event
 
-### Prism Telemetry Event (`prism-event`)
-
-For granular module execution logs and detailed tracing metrics, specify `entrypoint="prism-event"`:
+Use `prism_event()` to retrieve detailed execution and telemetry information.
 
 ```python
+import os
+
 from cortexa_enterprise_sdk import CortexaEnterpriseClient
 
-CORTEXA_APP_ID = ""
-CORTEXA_CLIENT_SECRET = ""
-CORTEXA_LLM_CONFIG_ID = ""
-# BASE_URL = ""  # Set to "" to use default production URL
-
-QUERY_TEXT: str = (
-    "According to the ICH Q1B photostability document in our knowledge base, "
-    "why must dark controls (protected samples) be placed alongside the authentic sample during light exposure?"
-)
+CORTEXA_CORE_BASE_URL: str = os.environ["CORTEXA_CORE_BASE_URL"]
 
 with CortexaEnterpriseClient(
-    app_id=CORTEXA_APP_ID,
-    client_secret=CORTEXA_CLIENT_SECRET,
-    llm_config_id=CORTEXA_LLM_CONFIG_ID,
-    # base_url=BASE_URL,  # Uses public parameter instead of _base_url_override
+    app_id=os.environ["CORTEXA_APP_ID"],
+    client_secret=os.environ["CORTEXA_CLIENT_SECRET"],
+    llm_config_id=os.environ["CORTEXA_LLM_CONFIG_ID"],
+    base_url=CORTEXA_CORE_BASE_URL,
 ) as client:
-    # Print statement confirming the active target URL
-    print(f"INFO: Calling API endpoint at -> {client.base_url}")
-
-    response = client.interactions.create(
-        query=QUERY_TEXT,
-        entrypoint="prism-event",
+    response = client.interactions.prism_event(
+        query="Explain machine learning.",
         graph_name="prod",
     )
-print(response)
 
+    print(response)
 ```
 
----
+## Streaming
 
-## Live WebSocket API
-
-Connect over persistent WebSockets for real-time text streaming using `LiveContextManager`:
+The SDK supports real-time streaming interactions through the asynchronous client's public `live` interface.
 
 ```python
 import asyncio
 import os
-from dotenv import load_dotenv
-from cortexa_enterprise_sdk._live import LiveContextManager
-from cortexa_enterprise_sdk.types.live import LiveConnectConfig
 
-load_dotenv()
+from cortexa_enterprise_sdk import (
+    AsyncCortexaEnterpriseClient,
+    LiveConnectConfig,
+)
 
-BASE_URL = os.getenv("CORTEXA_CORE_BASE_URL", "http://127.0.0.1:8000")
-WS_URL = f"{BASE_URL.replace('http://', 'ws://').replace('https://', 'wss://')}/api/core/graphs/prod/ws"
 
 async def main() -> None:
-    config = LiveConnectConfig(response_modalities=["TEXT"])
-    turn_done_event = asyncio.Event()
+    config = LiveConnectConfig(
+        response_modalities=["TEXT"],
+    )
 
-    async with LiveContextManager(
-        ws_url=WS_URL,
-        app_id=os.getenv("CORTEXA_APP_ID"),
-        client_secret=os.getenv("CORTEXA_CLIENT_SECRET"),
-        config=config,
-    ) as session:
+    CORTEXA_CORE_BASE_URL: str = os.environ["CORTEXA_CORE_BASE_URL"]
 
-        async def receive_messages() -> None:
-            try:
-                async for response in session.receive():
-                    if response.text and response.server_content and not response.server_content.turn_complete:
-                        print(response.text, end="", flush=True)
-                    if response.server_content and response.server_content.turn_complete:
-                        turn_done_event.set()
-                        break
-            except Exception as e:
-                print(f"\n[Stream Error]: {e}")
+    async with AsyncCortexaEnterpriseClient(
+        app_id=os.environ["CORTEXA_APP_ID"],
+        client_secret=os.environ["CORTEXA_CLIENT_SECRET"],
+        llm_config_id=os.environ["CORTEXA_LLM_CONFIG_ID"],
+        base_url=CORTEXA_CORE_BASE_URL,
+        graph_name="prod",
+    ) as client:
+        async with client.live.connect(config=config) as session:
+            await session.send(
+                input="Explain machine learning in one sentence.",
+                end_of_turn=True,
+            )
 
-        receive_task = asyncio.create_task(receive_messages())
+            async for response in session.receive():
+                if response.text:
+                    print(response.text, end="", flush=True)
 
-        await session.send(
-            input="Why must dark controls be placed alongside authentic samples in ICH Q1B?",
-            end_of_turn=True,
-        )
+                if (
+                    response.server_content
+                    and response.server_content.turn_complete
+                ):
+                    break
 
-        await turn_done_event.wait()
-        receive_task.cancel()
 
 if __name__ == "__main__":
     asyncio.run(main())
-
 ```
 
----
+For additional streaming examples and configuration options, refer to the Read the Docs documentation.
 
 ## Error Handling
 
-The SDK provides explicit exceptions inheriting from base error classes:
+The SDK provides typed exceptions for common error scenarios.
 
 ```python
 import os
-from dotenv import load_dotenv
-from cortexa_enterprise_sdk import CortexaEnterpriseClient
-from cortexa_enterprise_sdk.exceptions import (
+
+from cortexa_enterprise_sdk import (
+    APIConnectionError,
     AuthenticationError,
     BadRequestError,
-    APIConnectionError,
-    RateLimitError,
+    CortexaEnterpriseClient,
 )
 
-load_dotenv()
+CORTEXA_CORE_BASE_URL: str = os.environ["CORTEXA_CORE_BASE_URL"]
 
-try:
-    with CortexaEnterpriseClient(
-        app_id=os.getenv("CORTEXA_APP_ID"),
-        client_secret=os.getenv("CORTEXA_CLIENT_SECRET"),
-    ) as client:
-        response = client.interactions.create(query="Hello", entrypoint="event", graph_name="prod")
-except AuthenticationError:
-    print("Invalid or missing enterprise credentials (App ID / Client Secret).")
-except BadRequestError as e:
-    print(f"Bad request received: {e}")
-except APIConnectionError:
-    print("Could not connect to Cortexa Enterprise Core server.")
+with CortexaEnterpriseClient(
+    app_id=os.environ["CORTEXA_APP_ID"],
+    client_secret=os.environ["CORTEXA_CLIENT_SECRET"],
+    llm_config_id=os.environ["CORTEXA_LLM_CONFIG_ID"],
+    base_url=CORTEXA_CORE_BASE_URL,
+) as client:
+    try:
+        response = client.interactions.create(
+            query="Hello",
+            entrypoint="event",
+            graph_name="prod",
+        )
 
+        print(response)
+
+    except AuthenticationError:
+        print("Invalid credentials.")
+
+    except BadRequestError as exc:
+        print(f"Bad request: {exc}")
+
+    except APIConnectionError:
+        print("Unable to connect to Cortexa Enterprise Core.")
 ```
 
----
+## API Reference
 
-## Running Tests
+The SDK documentation includes:
 
-### Unit & Mocked Tests
+- Installation Guide
+- Authentication Guide
+- Quick Start Guide
+- Streaming Guide
+- API Reference
 
-Run unit tests via `pytest`:
+Refer to the Read the Docs site for complete documentation.
 
-```bash
-uv run pytest tests/ -v
+## Supported Clients
 
-```
+| Client | Description |
+|---|---|
+| `CortexaEnterpriseClient` | Synchronous enterprise client |
+| `AsyncCortexaEnterpriseClient` | Asynchronous enterprise client |
 
-### Integration & Live Tests
+## License
 
-To execute live smoke tests or integration scripts against a running Cortexa Enterprise Core instance:
+Copyright © Cortexa.
 
-```bash
-# Run standard enterprise interaction test
-uv run python tests/test.py
-
-# Run prism telemetry interaction test
-uv run python tests/testprism.py
-
-# Run WebSocket streaming test
-uv run python tests/testws.py
-
-# Run live smoke test suite (requires CORTEXA_RUN_LIVE_TESTS=1)
-# Windows Command Prompt:
-set CORTEXA_RUN_LIVE_TESTS=1
-uv run pytest tests/test_live.py -v -s
-
-# Linux / macOS / PowerShell:
-CORTEXA_RUN_LIVE_TESTS=1 uv run pytest tests/test_live.py -v -s
-
-```
+All rights reserved.
