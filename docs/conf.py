@@ -1,4 +1,3 @@
-
 import os
 import sys
 from pathlib import Path
@@ -18,7 +17,11 @@ extensions = [
 ]
 
 templates_path = ["_templates"]
-exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
+exclude_patterns = [
+    "_build/**",
+    "Thumbs.db",
+    ".DS_Store",
+]
 
 # HTML configuration
 html_theme = "sphinx_rtd_theme"
@@ -47,6 +50,7 @@ autodoc_default_options = {
 
 autodoc_typehints = "description"
 autodoc_class_signature = "separated"
+autodoc_inherit_docstrings = True
 
 # Documentation output configuration
 html_show_sourcelink = False
@@ -54,3 +58,19 @@ html_copy_source = False
 
 # Treat documentation warnings as build errors.
 nitpicky = True
+
+# Ignore unresolved references to internal and external base classes.
+nitpick_ignore = [
+    (
+        "py:class",
+        "cortexa_enterprise_sdk._base_client.BaseClient",
+    ),
+    (
+        "py:class",
+        "cortexa_enterprise_sdk._base_client.AsyncBaseClient",
+    ),
+    (
+        "py:class",
+        "pydantic.main.BaseModel",
+    ),
+]

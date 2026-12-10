@@ -21,9 +21,18 @@ Set the following environment variables:
 
 .. code-block:: bash
 
-   CORTEXA_APP_ID=<your-app-id>
-   CORTEXA_CLIENT_SECRET=<your-client-secret>
-   CORTEXA_LLM_CONFIG_ID=<your-llm-config-id>
+   export CORTEXA_APP_ID="<your-app-id>"
+   export CORTEXA_CLIENT_SECRET="<your-client-secret>"
+   export CORTEXA_LLM_CONFIG_ID="<your-llm-config-id>"
+
+Optionally, configure a custom Core API endpoint:
+
+.. code-block:: bash
+
+   export CORTEXA_CORE_BASE_URL=""
+
+The SDK uses ``CORTEXA_CORE_BASE_URL`` by default.
+Pass ``base_url`` explicitly when using a custom endpoint.
 
 Create Your First Client
 ------------------------
@@ -40,6 +49,9 @@ Import the synchronous client and initialize it using your credentials.
        app_id=os.environ["CORTEXA_APP_ID"],
        client_secret=os.environ["CORTEXA_CLIENT_SECRET"],
        llm_config_id=os.environ["CORTEXA_LLM_CONFIG_ID"],
+       base_url=os.getenv(
+           "CORTEXA_CORE_BASE_URL",
+       ),
    ) as client:
        response = client.interactions.create(
            query="Hello, how can you help me?",
@@ -47,7 +59,7 @@ Import the synchronous client and initialize it using your credentials.
            graph_name="prod",
        )
 
-       print(response)
+       print(response.response)
 
 Using the Asynchronous Client
 -----------------------------
@@ -63,11 +75,15 @@ For asynchronous applications, use
    from cortexa_enterprise_sdk import AsyncCortexaEnterpriseClient
 
 
-   async def main():
+   async def main() -> None:
        async with AsyncCortexaEnterpriseClient(
            app_id=os.environ["CORTEXA_APP_ID"],
            client_secret=os.environ["CORTEXA_CLIENT_SECRET"],
            llm_config_id=os.environ["CORTEXA_LLM_CONFIG_ID"],
+           base_url=os.getenv(
+               "CORTEXA_CORE_BASE_URL",
+           ),
+           graph_name="prod",
        ) as client:
            response = await client.interactions.create(
                query="Explain machine learning.",
@@ -75,10 +91,11 @@ For asynchronous applications, use
                graph_name="prod",
            )
 
-           print(response)
+           print(response.response)
 
 
-   asyncio.run(main())
+   if __name__ == "__main__":
+       asyncio.run(main())
 
 Using Prism Telemetry
 ---------------------
@@ -88,11 +105,24 @@ detailed execution and telemetry information.
 
 .. code-block:: python
 
-   response = client.interactions.create(
-       query="Explain machine learning.",
-       entrypoint="prism-event",
-       graph_name="prod",
-   )
+   import os
+
+   from cortexa_enterprise_sdk import CortexaEnterpriseClient
+
+   with CortexaEnterpriseClient(
+       app_id=os.environ["CORTEXA_APP_ID"],
+       client_secret=os.environ["CORTEXA_CLIENT_SECRET"],
+       llm_config_id=os.environ["CORTEXA_LLM_CONFIG_ID"],
+       base_url=os.getenv(
+           "CORTEXA_CORE_BASE_URL",
+       ),
+   ) as client:
+       response = client.interactions.prism_event(
+           query="Explain machine learning.",
+           graph_name="prod",
+       )
+
+       print(response)
 
 Next Steps
 ----------
