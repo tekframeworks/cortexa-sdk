@@ -75,12 +75,21 @@ with CortexaEnterpriseClient(
     client_secret=os.environ["CORTEXA_CLIENT_SECRET"],
     llm_config_id=os.environ["CORTEXA_LLM_CONFIG_ID"],
     base_url=CORTEXA_CORE_BASE_URL,
+    app_id=CORTEXA_APP_ID,
+    client_secret=CORTEXA_CLIENT_SECRET,
+    llm_config_id=CORTEXA_LLM_CONFIG_ID,
+    # base_url=BASE_URL,  # Uses public parameter instead of _base_url_override
 ) as client:
+    # Print statement confirming the active target URL
+    print(f"INFO: Calling API endpoint at -> {client.base_url}")
+
     response = client.interactions.create(
+        query=QUERY_TEXT,
         query="What is machine learning?",
         entrypoint="event",
         graph_name="prod",
     )
+print(response)
 
     print(response)
 ```
@@ -108,6 +117,8 @@ async def main() -> None:
     ) as client:
         response = await client.interactions.create(
             query="What is machine learning?",
+            query="What is Machine Learning?",
+            system_prompt="Answer in one short sentence.",
             entrypoint="event",
             graph_name="prod",
         )
@@ -128,6 +139,15 @@ import os
 
 from cortexa_enterprise_sdk import CortexaEnterpriseClient
 
+CORTEXA_APP_ID = ""
+CORTEXA_CLIENT_SECRET = ""
+CORTEXA_LLM_CONFIG_ID = ""
+# BASE_URL = ""  # Set to "" to use default production URL
+
+QUERY_TEXT: str = (
+    "According to the ICH Q1B photostability document in our knowledge base, "
+    "why must dark controls (protected samples) be placed alongside the authentic sample during light exposure?"
+)
 CORTEXA_CORE_BASE_URL: str = os.environ["CORTEXA_CORE_BASE_URL"]
 
 with CortexaEnterpriseClient(
@@ -135,6 +155,10 @@ with CortexaEnterpriseClient(
     client_secret=os.environ["CORTEXA_CLIENT_SECRET"],
     llm_config_id=os.environ["CORTEXA_LLM_CONFIG_ID"],
     base_url=CORTEXA_CORE_BASE_URL,
+    app_id=CORTEXA_APP_ID,
+    client_secret=CORTEXA_CLIENT_SECRET,
+    llm_config_id=CORTEXA_LLM_CONFIG_ID,
+    # base_url=BASE_URL,  # Uses public parameter instead of _base_url_override
 ) as client:
     response = client.interactions.prism_event(
         query="Explain machine learning.",
