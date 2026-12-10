@@ -24,8 +24,11 @@ def _build_payload(
     user_id: str | None = None,
     trace_id: str | None = None,
     system_prompt: str | None = None,
+    context: list[dict[str, object]] | None = None,
 ) -> dict[str, object]:
-    payload: dict[str, object] = {"query": query}
+    if context is None:
+        context = []
+    payload: dict[str, object] = {"query": query, "context": context}
     if system_prompt is not None:
         payload["system_prompt"] = system_prompt
     if any((session_id, user_id, trace_id)):
@@ -107,6 +110,7 @@ class ResponseResource:
         user_id: str | None = None,
         trace_id: str | None = None,
         system_prompt: str | None = None,
+        context: list[dict[str, object]] | None = None,
         entrypoint: EntrypointType = "event",
         graph_name: str = "prod",
     ) -> PrismResponse:
@@ -116,6 +120,7 @@ class ResponseResource:
             user_id=user_id,
             trace_id=trace_id,
             system_prompt=system_prompt,
+            context=context,
         )
         return _parse_response(
             self._client.post(_resolve_endpoint(entrypoint, graph_name), json=payload),
@@ -131,6 +136,7 @@ class ResponseResource:
         user_id: str | None = None,
         trace_id: str | None = None,
         system_prompt: str | None = None,
+        context: list[dict[str, object]] | None = None,
         graph_name: str = "prod",
     ) -> PrismResponse:
         return self.create(
@@ -139,6 +145,7 @@ class ResponseResource:
             user_id=user_id,
             trace_id=trace_id,
             system_prompt=system_prompt,
+            context=context,
             entrypoint="prism-event",
             graph_name=graph_name,
         )
@@ -163,6 +170,7 @@ class AsyncResponseResource:
         user_id: str | None = None,
         trace_id: str | None = None,
         system_prompt: str | None = None,
+        context: list[dict[str, object]] | None = None,
         entrypoint: EntrypointType = "event",
         graph_name: str = "prod",
     ) -> PrismResponse:
@@ -172,6 +180,7 @@ class AsyncResponseResource:
             user_id=user_id,
             trace_id=trace_id,
             system_prompt=system_prompt,
+            context=context,
         )
         resp = await self._client.post(
             _resolve_endpoint(entrypoint, graph_name), json=payload
@@ -186,6 +195,7 @@ class AsyncResponseResource:
         user_id: str | None = None,
         trace_id: str | None = None,
         system_prompt: str | None = None,
+        context: list[dict[str, object]] | None = None,
         graph_name: str = "prod",
     ) -> PrismResponse:
         return await self.create(
@@ -194,6 +204,7 @@ class AsyncResponseResource:
             user_id=user_id,
             trace_id=trace_id,
             system_prompt=system_prompt,
+            context=context,
             entrypoint="prism-event",
             graph_name=graph_name,
         )

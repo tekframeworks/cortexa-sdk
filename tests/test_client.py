@@ -137,6 +137,21 @@ def test_create_sends_session_metadata(sample_response):
         "user_id": "u1",
         "trace_id": "t1",
     }
+    assert payload["context"] == []
+
+
+@respx.mock
+def test_create_sends_context(sample_response):
+    route = respx.post(url__regex=ANY_INVOKE_PATTERN).mock(
+        return_value=httpx.Response(200, json=sample_response)
+    )
+    context = [{"content": "chunk", "metadata": {"source": "doc.pdf"}}]
+
+    with make_client() as client:
+        client.interactions.create(query="Hello", context=context)
+
+    payload = json.loads(route.calls.last.request.content)
+    assert payload["context"] == context
 
 
 @respx.mock
