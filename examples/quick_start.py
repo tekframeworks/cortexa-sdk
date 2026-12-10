@@ -8,15 +8,23 @@ from cortexa_enterprise_sdk import CortexaEnterpriseClient
 
 QUERY = "What is machine learning?"
 
-with CortexaEnterpriseClient(
-    app_id=os.getenv("CORTEXA_APP_ID"),
-    client_secret=os.getenv("CORTEXA_CLIENT_SECRET"),
-    llm_config_id=os.getenv("CORTEXA_LLM_CONFIG_ID"),
-) as client:
-    response = client.interactions.create(
-        query=QUERY,
-        entrypoint="event",
-        graph_name="prod",
-    )
 
-    print(response)
+def main() -> None:
+    """Run a basic synchronous interaction with Cortexa Enterprise Core."""
+    with CortexaEnterpriseClient(
+        app_id=os.environ["CORTEXA_APP_ID"],
+        client_secret=os.environ["CORTEXA_CLIENT_SECRET"],
+        llm_config_id=os.environ["CORTEXA_LLM_CONFIG_ID"],
+        base_url=os.environ["CORTEXA_CORE_BASE_URL"],
+    ) as client:
+        response = client.interactions.create(
+            query=QUERY,
+            entrypoint="event",
+            graph_name="prod",
+        )
+
+        print(response)
+
+
+if __name__ == "__main__":
+    main()
