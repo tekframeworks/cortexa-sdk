@@ -8,7 +8,6 @@ Python SDK for interacting with Cortexa Enterprise Core through synchronous, asy
 - Asynchronous client (`AsyncCortexaEnterpriseClient`)
 - Enterprise authentication using `app_id`, `client_secret`, and `llm_config_id`
 - Support for both `event` and `prism-event` entrypoints
-- Graph modes: `enhanced`, `advisory`, `govern`
 - Typed request and response models
 - Real-time WebSocket streaming
 - Structured error handling and retry support
@@ -18,7 +17,7 @@ Python SDK for interacting with Cortexa Enterprise Core through synchronous, asy
 Install the SDK using `uv`:
 
 ```bash
-uv pip install dist/cortexa_enterprise_sdk-0.1.0-py3-none-any.whl
+uv pip install dist/cortexa_enterprise_sdk-<version>-py3-none-any.whl
 ```
 
 ## Authentication
@@ -29,46 +28,25 @@ Configure the required environment variables:
 CORTEXA_APP_ID=<your-app-id>
 CORTEXA_CLIENT_SECRET=<your-client-secret>
 CORTEXA_LLM_CONFIG_ID=<your-llm-config-id>
-CORTEXA_CORE_BASE_URL=<enterprise-endpoint>
 ```
 
-The endpoint is provided by your Cortexa administrator.
-
 The SDK does not automatically read these environment variables. Read them from your environment and pass them explicitly when creating a client.
-
-## Graph Modes
-
-Cortexa Core picks the graph for `event` from your application's configured mode. You do not choose it in the request.
-
-| Mode | `response.mode` | `response.response` |
-|---|---|---|
-| `enhanced` | `None` | Answer text (`str`) |
-| `advisory` | `GraphMode.ADVISORY` | Full LLM message (`dict`) |
-| `govern` | `GraphMode.ADVISORY` | Full LLM message (`dict`) |
-
-In advisory mode, `response.response` is the complete AI message as returned by the model: content blocks, reasoning, usage, and metadata.
-
-`prism-event` always runs the enhanced graph.
 
 ## Quick Start
 
 ```python
 import os
 
-from cortexa_enterprise_sdk import CortexaEnterpriseClient, GraphMode
+from cortexa_enterprise_sdk import CortexaEnterpriseClient
 
 with CortexaEnterpriseClient(
     app_id=os.environ["CORTEXA_APP_ID"],
     client_secret=os.environ["CORTEXA_CLIENT_SECRET"],
     llm_config_id=os.environ["CORTEXA_LLM_CONFIG_ID"],
-    base_url=os.environ["CORTEXA_CORE_BASE_URL"],
 ) as client:
     response = client.interactions.create(query="Hello")
 
-    if response.mode == GraphMode.ADVISORY:
-        print("AI message:", response.response)
-    else:
-        print("Answer:", response.response)
+    print(response.response)
 ```
 
 ## Synchronous Client
@@ -119,14 +97,13 @@ async def main() -> None:
         app_id=os.environ["CORTEXA_APP_ID"],
         client_secret=os.environ["CORTEXA_CLIENT_SECRET"],
         llm_config_id=os.environ["CORTEXA_LLM_CONFIG_ID"],
-        base_url=os.environ["CORTEXA_CORE_BASE_URL"],
     ) as client:
         response = await client.interactions.create(
             query="What is Machine Learning?",
             system_prompt="Answer in one short sentence.",
         )
 
-        print(response.mode, response.response)
+        print(response.response)
 
 
 if __name__ == "__main__":
@@ -135,7 +112,7 @@ if __name__ == "__main__":
 
 ## Prism Telemetry Event
 
-Use `prism_event()` to retrieve detailed execution and telemetry information. Prism always runs the enhanced graph.
+Use `prism_event()` to retrieve detailed execution and telemetry information.
 
 ```python
 import os
@@ -146,16 +123,34 @@ with CortexaEnterpriseClient(
     app_id=os.environ["CORTEXA_APP_ID"],
     client_secret=os.environ["CORTEXA_CLIENT_SECRET"],
     llm_config_id=os.environ["CORTEXA_LLM_CONFIG_ID"],
-    base_url=os.environ["CORTEXA_CORE_BASE_URL"],
 ) as client:
     response = client.interactions.prism_event(query="Explain machine learning.")
 
     print(response.to_json())
 ```
 
+`prism_event()` is a shortcut for `create()` with `entrypoint="prism-event"`:
+
+```python
+response = client.interactions.create(
+    query="Explain machine learning.",
+    entrypoint="prism-event",
+)
+```
+
+## Heartbeat
+
+Use `heartbeat()` to check that Cortexa Core is reachable.
+
+```python
+status = client.interactions.heartbeat()
+
+print(status.status, status.message)
+```
+
 ## Streaming
 
-The SDK supports real-time streaming interactions through the asynchronous client's public `live` interface.
+The SDK supports real-time streaming interactions through the asynchronous client's public `live` interface. The client's `graph_name` argument only sets the WebSocket path used for streaming.
 
 ```python
 import asyncio
@@ -176,7 +171,6 @@ async def main() -> None:
         app_id=os.environ["CORTEXA_APP_ID"],
         client_secret=os.environ["CORTEXA_CLIENT_SECRET"],
         llm_config_id=os.environ["CORTEXA_LLM_CONFIG_ID"],
-        base_url=os.environ["CORTEXA_CORE_BASE_URL"],
         graph_name="prod",
     ) as client:
         async with client.live.connect(config=config) as session:
@@ -220,7 +214,6 @@ with CortexaEnterpriseClient(
     app_id=os.environ["CORTEXA_APP_ID"],
     client_secret=os.environ["CORTEXA_CLIENT_SECRET"],
     llm_config_id=os.environ["CORTEXA_LLM_CONFIG_ID"],
-    base_url=os.environ["CORTEXA_CORE_BASE_URL"],
 ) as client:
     try:
         response = client.interactions.create(query="Hello")

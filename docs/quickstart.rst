@@ -52,7 +52,6 @@ Import the synchronous client and initialize it using your credentials.
        response = client.interactions.create(
            query="Hello, how can you help me?",
            entrypoint="event",
-           graph_name="prod",
        )
 
        print(response.response)
@@ -84,7 +83,6 @@ For asynchronous applications, use
            response = await client.interactions.create(
                query="Explain machine learning.",
                entrypoint="event",
-               graph_name="prod",
            )
 
            print(response.response)
@@ -115,7 +113,6 @@ detailed execution and telemetry information.
    ) as client:
        response = client.interactions.prism_event(
            query="Explain machine learning.",
-           graph_name="prod",
        )
 
        print(response)

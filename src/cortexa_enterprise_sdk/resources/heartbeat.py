@@ -9,7 +9,7 @@ import httpx
 from .._base_client import AsyncBaseClient, BaseClient
 from ..types.heartbeat import HeartbeatResponse
 
-HEARTBEAT_PATH = "/api/core/graphs/{graph_name}/ping"
+HEARTBEAT_PATH = "/api/core/graphs/prod/ping"
 DEFAULT_BASE_URL = "https://app.cortexaenterprise.ai"
 
 
@@ -48,13 +48,11 @@ class HeartbeatResource:
     def heartbeat(
         self,
         check_local: bool = False,
-        graph_name: str = "default",
         base_url: str = DEFAULT_BASE_URL,
     ) -> HeartbeatResponse | dict[str, object]:
         """Verify connection and authentication status with Cortexa Core via heartbeat."""
-        endpoint = HEARTBEAT_PATH.format(graph_name=graph_name)
         primary_response = HeartbeatResponse.model_validate(
-            self._client.post(endpoint, json={})
+            self._client.post(HEARTBEAT_PATH, json={})
         )
 
         if not check_local:
@@ -62,7 +60,7 @@ class HeartbeatResource:
 
         return {
             "core": primary_response.model_dump(),
-            "local": _check_external_ping(base_url, endpoint),
+            "local": _check_external_ping(base_url, HEARTBEAT_PATH),
         }
 
 
@@ -75,13 +73,11 @@ class AsyncHeartbeatResource:
     async def heartbeat(
         self,
         check_local: bool = False,
-        graph_name: str = "default",
         base_url: str = DEFAULT_BASE_URL,
     ) -> HeartbeatResponse | dict[str, object]:
         """Verify connection and authentication status with Cortexa Core asynchronously via heartbeat."""
-        endpoint = HEARTBEAT_PATH.format(graph_name=graph_name)
         primary_response = HeartbeatResponse.model_validate(
-            await self._client.post(endpoint, json={})
+            await self._client.post(HEARTBEAT_PATH, json={})
         )
 
         if not check_local:
@@ -89,5 +85,5 @@ class AsyncHeartbeatResource:
 
         return {
             "core": primary_response.model_dump(),
-            "local": await _check_external_ping_async(base_url, endpoint),
+            "local": await _check_external_ping_async(base_url, HEARTBEAT_PATH),
         }

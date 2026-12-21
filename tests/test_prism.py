@@ -32,7 +32,6 @@ def test_prism_event_interaction():
         response = client.interactions.create(
             query=QUERY_TEXT,
             entrypoint="prism-event",
-            graph_name="prod",
         )
 
     assert response is not None
