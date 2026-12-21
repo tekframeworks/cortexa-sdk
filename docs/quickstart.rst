@@ -11,8 +11,6 @@ Before proceeding, ensure that:
 
 * The Cortexa Enterprise SDK is installed.
 * You have valid Cortexa Enterprise credentials.
-* Your Cortexa administrator has provided the required configuration,
-  including the enterprise Core API endpoint.
 
 Configure Credentials
 ---------------------
@@ -24,7 +22,6 @@ Set the following environment variables:
    export CORTEXA_APP_ID="<your-app-id>"
    export CORTEXA_CLIENT_SECRET="<your-client-secret>"
    export CORTEXA_LLM_CONFIG_ID="<your-llm-config-id>"
-   export CORTEXA_CORE_BASE_URL="<enterprise-endpoint>"
 
 The SDK does not automatically read environment variables. Read the
 values from your environment and explicitly pass them to the client
@@ -41,20 +38,44 @@ Import the synchronous client and initialize it using your credentials.
 
    from cortexa_enterprise_sdk import CortexaEnterpriseClient
 
-   CORTEXA_CORE_BASE_URL: str = os.environ["CORTEXA_CORE_BASE_URL"]
-
    with CortexaEnterpriseClient(
        app_id=os.environ["CORTEXA_APP_ID"],
        client_secret=os.environ["CORTEXA_CLIENT_SECRET"],
        llm_config_id=os.environ["CORTEXA_LLM_CONFIG_ID"],
-       base_url=CORTEXA_CORE_BASE_URL,
    ) as client:
-       response = client.interactions.create(
-           query="Hello, how can you help me?",
-           entrypoint="event",
-       )
+       response = client.interactions.create(query="Hello")
 
        print(response.response)
+
+System Prompt
+-------------
+
+.. code-block:: python
+
+   response = client.interactions.create(
+       query="Hello",
+       system_prompt="Answer in Hindi but write in English.",
+   )
+
+   print(response.response)
+
+Context Chunks
+--------------
+
+.. code-block:: python
+
+   response = client.interactions.create(
+       query="Why are dark controls used in photostability testing?",
+       context=[
+           {
+               "content": "Dark controls are protected samples placed alongside the "
+               "exposed sample to separate light effects from thermal effects.",
+               "metadata": {"source": "ICH Q1B"},
+           }
+       ],
+   )
+
+   print(response.response)
 
 Using the Asynchronous Client
 -----------------------------
@@ -71,18 +92,14 @@ For asynchronous applications, use
 
 
    async def main() -> None:
-       CORTEXA_CORE_BASE_URL: str = os.environ["CORTEXA_CORE_BASE_URL"]
-
        async with AsyncCortexaEnterpriseClient(
            app_id=os.environ["CORTEXA_APP_ID"],
            client_secret=os.environ["CORTEXA_CLIENT_SECRET"],
            llm_config_id=os.environ["CORTEXA_LLM_CONFIG_ID"],
-           base_url=CORTEXA_CORE_BASE_URL,
-           graph_name="prod",
        ) as client:
            response = await client.interactions.create(
-               query="Explain machine learning.",
-               entrypoint="event",
+               query="What is Machine Learning?",
+               system_prompt="Answer in one short sentence.",
            )
 
            print(response.response)
@@ -94,8 +111,8 @@ For asynchronous applications, use
 Using Prism Telemetry
 ---------------------
 
-The SDK also supports the ``prism-event`` entrypoint for retrieving
-detailed execution and telemetry information.
+Use ``prism_event()`` to retrieve detailed execution and telemetry
+information.
 
 .. code-block:: python
 
@@ -103,19 +120,35 @@ detailed execution and telemetry information.
 
    from cortexa_enterprise_sdk import CortexaEnterpriseClient
 
-   CORTEXA_CORE_BASE_URL: str = os.environ["CORTEXA_CORE_BASE_URL"]
-
    with CortexaEnterpriseClient(
        app_id=os.environ["CORTEXA_APP_ID"],
        client_secret=os.environ["CORTEXA_CLIENT_SECRET"],
        llm_config_id=os.environ["CORTEXA_LLM_CONFIG_ID"],
-       base_url=CORTEXA_CORE_BASE_URL,
    ) as client:
-       response = client.interactions.prism_event(
-           query="Explain machine learning.",
-       )
+       response = client.interactions.prism_event(query="Explain machine learning.")
 
-       print(response)
+       print(response.to_json())
+
+``prism_event()`` is a shortcut for ``create()`` with
+``entrypoint="prism-event"``:
+
+.. code-block:: python
+
+   response = client.interactions.create(
+       query="Explain machine learning.",
+       entrypoint="prism-event",
+   )
+
+Heartbeat
+---------
+
+Use ``heartbeat()`` to check that Cortexa Core is reachable.
+
+.. code-block:: python
+
+   status = client.interactions.heartbeat()
+
+   print(status.status, status.message)
 
 Next Steps
 ----------

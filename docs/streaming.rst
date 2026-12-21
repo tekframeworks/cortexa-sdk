@@ -28,16 +28,13 @@ Set the following environment variables:
    export CORTEXA_APP_ID="<your-app-id>"
    export CORTEXA_CLIENT_SECRET="<your-client-secret>"
    export CORTEXA_LLM_CONFIG_ID="<your-llm-config-id>"
-   export CORTEXA_CORE_BASE_URL=""
-
-The SDK uses ``CORTEXA_CORE_BASE_URL`` by default.
-Pass ``base_url`` explicitly when using a custom Core endpoint.
 
 Create a Streaming Connection
 -----------------------------
 
 The following example demonstrates how to establish a streaming
-connection, send input, and receive responses.
+connection, send input, and receive responses. The client's
+``graph_name`` argument only sets the WebSocket path used for streaming.
 
 .. code-block:: python
 
@@ -55,10 +52,6 @@ connection, send input, and receive responses.
            app_id=os.environ["CORTEXA_APP_ID"],
            client_secret=os.environ["CORTEXA_CLIENT_SECRET"],
            llm_config_id=os.environ["CORTEXA_LLM_CONFIG_ID"],
-           base_url=os.getenv(
-               "CORTEXA_CORE_BASE_URL",
-               
-           ),
            graph_name="prod",
        ) as client:
            config = LiveConnectConfig(
