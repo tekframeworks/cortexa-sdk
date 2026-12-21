@@ -236,10 +236,6 @@ with CortexaEnterpriseClient(
         print("Unable to connect to Cortexa Enterprise Core.")
 ```
 
-## Examples
-
-`sdk_test.ipynb` runs the query, system prompt, context, and prism examples against a local Cortexa Core.
-
 ## API Reference
 
 The SDK documentation includes:
