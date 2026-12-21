@@ -9,7 +9,7 @@ from typing import Literal
 from pydantic import ValidationError
 
 from .._base_client import AsyncBaseClient, BaseClient
-from ..types.response import HeartbeatResponse, PrismResponse
+from ..types.response import GraphMode, HeartbeatResponse, PrismResponse
 
 EVENT_PATH = "/api/core/graphs/{graph_name}/event"
 EVENT_PRISM_PATH = "/api/core/graphs/{graph_name}/prism-event"
@@ -61,6 +61,11 @@ def _resolve_endpoint(entrypoint: str, graph_name: str = "default") -> str:
 def _parse_response(
     data: dict[str, object], query: str, entrypoint: str
 ) -> PrismResponse:
+    if data.get("mode") == GraphMode.ADVISORY:
+        return PrismResponse(
+            query=query, response=data["response"], mode=GraphMode.ADVISORY
+        )
+
     try:
         parsed = PrismResponse.model_validate(data)
     except (ValidationError, ValueError, KeyError, TypeError):
