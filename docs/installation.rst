@@ -40,13 +40,13 @@ Using ``uv``:
 
 .. code-block:: bash
 
-   uv pip install path/to/cortexa_enterprise_sdk-0.1.0-py3-none-any.whl
+   uv pip install path/to/cortexa_enterprise_sdk-<version>-py3-none-any.whl
 
 Alternatively, using ``pip``:
 
 .. code-block:: bash
 
-   pip install path/to/cortexa_enterprise_sdk-0.1.0-py3-none-any.whl
+   pip install path/to/cortexa_enterprise_sdk-<version>-py3-none-any.whl
 
 Replace the example wheel filename and path with the actual
 distribution package provided to you.

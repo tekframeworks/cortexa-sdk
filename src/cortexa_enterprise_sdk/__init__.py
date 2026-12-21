@@ -24,7 +24,7 @@ from ._exceptions import (
 from ._version import __version__
 from .types.live import LiveConnectConfig, LiveServerContent, LiveServerResponse
 from .types.request import Evidence, PrismRequest, SessionMetadata
-from .types.response import PrismResponse
+from .types.response import GraphMode, PrismResponse
 
 # Convenience Aliases
 Cortexa = CortexaEnterpriseClient
@@ -43,6 +43,7 @@ __all__ = [
     "CortexaEnterpriseClient",
     "CortexaError",
     "Evidence",
+    "GraphMode",
     "InternalServerError",
     "LiveConnectConfig",
     "LiveServerContent",

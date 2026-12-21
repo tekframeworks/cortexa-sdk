@@ -40,6 +40,12 @@ Prism Response
 .. autoclass:: cortexa_enterprise_sdk.PrismResponse
    :members:
 
+Graph Mode
+~~~~~~~~~~
+
+.. autoclass:: cortexa_enterprise_sdk.types.response.GraphMode
+   :members:
+
 Session Metadata
 ~~~~~~~~~~~~~~~~
 

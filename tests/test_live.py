@@ -38,7 +38,6 @@ def test_mock_sync_document_lookup(
     response = sync_client.interactions.create(
         query=QUERY_TEXT,
         entrypoint=entrypoint,
-        graph_name="prod",
     )
 
     assert response.response is not None
@@ -70,7 +69,6 @@ async def test_mock_async_document_lookup(
         response = await async_client.interactions.create(
             query=QUERY_TEXT,
             entrypoint=entrypoint,
-            graph_name="prod",
         )
 
         assert response.response is not None

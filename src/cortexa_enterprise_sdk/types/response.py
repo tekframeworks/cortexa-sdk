@@ -5,13 +5,21 @@ Type schemas for interaction responses returned by Cortexa Core.
 """
 
 import json
+from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict
 
 
+class GraphMode(StrEnum):
+    ENHANCED = "enhanced"
+    ADVISORY = "advisory"
+    GOVERN = "govern"
+
+
 class PrismResponse(BaseModel):
     query: str
-    response: str
+    response: str | dict[str, object]
+    mode: GraphMode | None = None
     ai_metadata: dict[str, object] | None = None
     decision_gate: dict[str, object] | None = None
     intent_classifier: dict[str, object] | None = None
@@ -26,7 +34,7 @@ class PrismResponse(BaseModel):
 
     def __str__(self) -> str:
         return (
-            self.response
+            str(self.response)
             if self.ai_metadata is None
             else json.dumps(self.model_dump(), indent=2)
         )

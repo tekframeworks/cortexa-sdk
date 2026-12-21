@@ -9,11 +9,11 @@ from typing import Literal
 from pydantic import ValidationError
 
 from .._base_client import AsyncBaseClient, BaseClient
-from ..types.response import HeartbeatResponse, PrismResponse
+from ..types.response import GraphMode, HeartbeatResponse, PrismResponse
 
-EVENT_PATH = "/api/core/graphs/{graph_name}/event"
-EVENT_PRISM_PATH = "/api/core/graphs/{graph_name}/prism-event"
-HEARTBEAT_PATH = "/api/core/graphs/{graph_name}/ping"
+EVENT_PATH = "/api/core/graphs/prod/event"
+EVENT_PRISM_PATH = "/api/core/graphs/prod/prism-event"
+HEARTBEAT_PATH = "/api/core/graphs/prod/ping"
 
 EntrypointType = Literal["event", "prism-event", "heartbeat"]
 
@@ -44,7 +44,7 @@ def _build_payload(
     return payload
 
 
-def _resolve_endpoint(entrypoint: str, graph_name: str = "default") -> str:
+def _resolve_endpoint(entrypoint: str) -> str:
     paths = {
         "event": EVENT_PATH,
         "prism-event": EVENT_PRISM_PATH,
@@ -55,12 +55,17 @@ def _resolve_endpoint(entrypoint: str, graph_name: str = "default") -> str:
         raise ValueError(
             f"Invalid entrypoint '{entrypoint}'. Expected 'event', 'prism-event', or 'heartbeat'."
         )
-    return path.format(graph_name=graph_name)
+    return path
 
 
 def _parse_response(
     data: dict[str, object], query: str, entrypoint: str
 ) -> PrismResponse:
+    if data.get("mode") == GraphMode.ADVISORY:
+        return PrismResponse.model_validate(
+            {"query": query, "response": data["response"], "mode": GraphMode.ADVISORY}
+        )
+
     try:
         parsed = PrismResponse.model_validate(data)
     except (ValidationError, ValueError, KeyError, TypeError):
@@ -112,7 +117,6 @@ class ResponseResource:
         system_prompt: str | None = None,
         context: list[dict[str, object]] | None = None,
         entrypoint: EntrypointType = "event",
-        graph_name: str = "prod",
     ) -> PrismResponse:
         payload = _build_payload(
             query,
@@ -123,7 +127,7 @@ class ResponseResource:
             context=context,
         )
         return _parse_response(
-            self._client.post(_resolve_endpoint(entrypoint, graph_name), json=payload),
+            self._client.post(_resolve_endpoint(entrypoint), json=payload),
             query,
             entrypoint,
         )
@@ -137,7 +141,6 @@ class ResponseResource:
         trace_id: str | None = None,
         system_prompt: str | None = None,
         context: list[dict[str, object]] | None = None,
-        graph_name: str = "prod",
     ) -> PrismResponse:
         return self.create(
             query,
@@ -147,12 +150,11 @@ class ResponseResource:
             system_prompt=system_prompt,
             context=context,
             entrypoint="prism-event",
-            graph_name=graph_name,
         )
 
-    def heartbeat(self, graph_name: str = "prod") -> HeartbeatResponse:
+    def heartbeat(self) -> HeartbeatResponse:
         return _parse_heartbeat(
-            self._client.post(_resolve_endpoint("heartbeat", graph_name), json={})
+            self._client.post(_resolve_endpoint("heartbeat"), json={})
         )
 
 
@@ -172,7 +174,6 @@ class AsyncResponseResource:
         system_prompt: str | None = None,
         context: list[dict[str, object]] | None = None,
         entrypoint: EntrypointType = "event",
-        graph_name: str = "prod",
     ) -> PrismResponse:
         payload = _build_payload(
             query,
@@ -182,9 +183,7 @@ class AsyncResponseResource:
             system_prompt=system_prompt,
             context=context,
         )
-        resp = await self._client.post(
-            _resolve_endpoint(entrypoint, graph_name), json=payload
-        )
+        resp = await self._client.post(_resolve_endpoint(entrypoint), json=payload)
         return _parse_response(resp, query, entrypoint)
 
     async def prism_event(
@@ -196,7 +195,6 @@ class AsyncResponseResource:
         trace_id: str | None = None,
         system_prompt: str | None = None,
         context: list[dict[str, object]] | None = None,
-        graph_name: str = "prod",
     ) -> PrismResponse:
         return await self.create(
             query,
@@ -206,11 +204,8 @@ class AsyncResponseResource:
             system_prompt=system_prompt,
             context=context,
             entrypoint="prism-event",
-            graph_name=graph_name,
         )
 
-    async def heartbeat(self, graph_name: str = "prod") -> HeartbeatResponse:
-        resp = await self._client.post(
-            _resolve_endpoint("heartbeat", graph_name), json={}
-        )
+    async def heartbeat(self) -> HeartbeatResponse:
+        resp = await self._client.post(_resolve_endpoint("heartbeat"), json={})
         return _parse_heartbeat(resp)

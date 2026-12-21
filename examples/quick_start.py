@@ -20,7 +20,6 @@ def main() -> None:
         response = client.interactions.create(
             query=QUERY,
             entrypoint="event",
-            graph_name="prod",
         )
 
         print(response)

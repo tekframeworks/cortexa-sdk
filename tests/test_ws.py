@@ -25,7 +25,6 @@ def test_rest_event(sync_client: CortexaEnterpriseClient, sample_response) -> No
     response = sync_client.interactions.create(
         query=QUERY_TEXT,
         entrypoint="event",
-        graph_name="prod",
     )
 
     assert response is not None
