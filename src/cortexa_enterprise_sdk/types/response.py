@@ -34,7 +34,7 @@ class PrismResponse(BaseModel):
 
     def __str__(self) -> str:
         return (
-            self.response
+            str(self.response)
             if self.ai_metadata is None
             else json.dumps(self.model_dump(), indent=2)
         )
