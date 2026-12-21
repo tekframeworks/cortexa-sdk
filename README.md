@@ -8,6 +8,7 @@ Python SDK for interacting with Cortexa Enterprise Core through synchronous, asy
 - Asynchronous client (`AsyncCortexaEnterpriseClient`)
 - Enterprise authentication using `app_id`, `client_secret`, and `llm_config_id`
 - Support for both `event` and `prism-event` entrypoints
+- Graph modes: `enhanced`, `advisory`, `govern`
 - Typed request and response models
 - Real-time WebSocket streaming
 - Structured error handling and retry support
@@ -35,63 +36,71 @@ The endpoint is provided by your Cortexa administrator.
 
 The SDK does not automatically read these environment variables. Read them from your environment and pass them explicitly when creating a client.
 
+## Graph Modes
+
+Cortexa Core picks the graph for `event` from your application's configured mode. You do not choose it in the request.
+
+| Mode | `response.mode` | `response.response` |
+|---|---|---|
+| `enhanced` | `None` | Answer text (`str`) |
+| `advisory` | `GraphMode.ADVISORY` | Full LLM message (`dict`) |
+| `govern` | `GraphMode.ADVISORY` | Full LLM message (`dict`) |
+
+In advisory mode, `response.response` is the complete AI message as returned by the model: content blocks, reasoning, usage, and metadata.
+
+`prism-event` always runs the enhanced graph.
+
 ## Quick Start
 
 ```python
 import os
 
-from cortexa_enterprise_sdk import CortexaEnterpriseClient
-
-CORTEXA_CORE_BASE_URL: str = os.environ["CORTEXA_CORE_BASE_URL"]
+from cortexa_enterprise_sdk import CortexaEnterpriseClient, GraphMode
 
 with CortexaEnterpriseClient(
     app_id=os.environ["CORTEXA_APP_ID"],
     client_secret=os.environ["CORTEXA_CLIENT_SECRET"],
     llm_config_id=os.environ["CORTEXA_LLM_CONFIG_ID"],
-    base_url=CORTEXA_CORE_BASE_URL,
+    base_url=os.environ["CORTEXA_CORE_BASE_URL"],
 ) as client:
-    response = client.interactions.create(
-        query="Hello",
-        entrypoint="event",
-        graph_name="prod",
-    )
+    response = client.interactions.create(query="Hello")
 
-    print(response)
+    if response.mode == GraphMode.ADVISORY:
+        print("AI message:", response.response)
+    else:
+        print("Answer:", response.response)
 ```
 
 ## Synchronous Client
 
 Use `CortexaEnterpriseClient` for synchronous interactions.
 
+### System Prompt
+
 ```python
-import os
+response = client.interactions.create(
+    query="Hello",
+    system_prompt="Answer in Hindi but write in English.",
+)
 
-from cortexa_enterprise_sdk import CortexaEnterpriseClient
+print(response.response)
+```
 
-CORTEXA_CORE_BASE_URL: str = os.environ["CORTEXA_CORE_BASE_URL"]
+### Context Chunks
 
-with CortexaEnterpriseClient(
-    app_id=os.environ["CORTEXA_APP_ID"],
-    client_secret=os.environ["CORTEXA_CLIENT_SECRET"],
-    llm_config_id=os.environ["CORTEXA_LLM_CONFIG_ID"],
-    base_url=CORTEXA_CORE_BASE_URL,
-    app_id=CORTEXA_APP_ID,
-    client_secret=CORTEXA_CLIENT_SECRET,
-    llm_config_id=CORTEXA_LLM_CONFIG_ID,
-    # base_url=BASE_URL,  # Uses public parameter instead of _base_url_override
-) as client:
-    # Print statement confirming the active target URL
-    print(f"INFO: Calling API endpoint at -> {client.base_url}")
+```python
+response = client.interactions.create(
+    query="Why are dark controls used in photostability testing?",
+    context=[
+        {
+            "content": "Dark controls are protected samples placed alongside the "
+            "exposed sample to separate light effects from thermal effects.",
+            "metadata": {"source": "ICH Q1B"},
+        }
+    ],
+)
 
-    response = client.interactions.create(
-        query=QUERY_TEXT,
-        query="What is machine learning?",
-        entrypoint="event",
-        graph_name="prod",
-    )
-print(response)
-
-    print(response)
+print(response.response)
 ```
 
 ## Asynchronous Client
@@ -106,24 +115,18 @@ from cortexa_enterprise_sdk import AsyncCortexaEnterpriseClient
 
 
 async def main() -> None:
-    CORTEXA_CORE_BASE_URL: str = os.environ["CORTEXA_CORE_BASE_URL"]
-
     async with AsyncCortexaEnterpriseClient(
         app_id=os.environ["CORTEXA_APP_ID"],
         client_secret=os.environ["CORTEXA_CLIENT_SECRET"],
         llm_config_id=os.environ["CORTEXA_LLM_CONFIG_ID"],
-        base_url=CORTEXA_CORE_BASE_URL,
-        graph_name="prod",
+        base_url=os.environ["CORTEXA_CORE_BASE_URL"],
     ) as client:
         response = await client.interactions.create(
-            query="What is machine learning?",
             query="What is Machine Learning?",
             system_prompt="Answer in one short sentence.",
-            entrypoint="event",
-            graph_name="prod",
         )
 
-        print(response)
+        print(response.mode, response.response)
 
 
 if __name__ == "__main__":
@@ -132,40 +135,22 @@ if __name__ == "__main__":
 
 ## Prism Telemetry Event
 
-Use `prism_event()` to retrieve detailed execution and telemetry information.
+Use `prism_event()` to retrieve detailed execution and telemetry information. Prism always runs the enhanced graph.
 
 ```python
 import os
 
 from cortexa_enterprise_sdk import CortexaEnterpriseClient
 
-CORTEXA_APP_ID = ""
-CORTEXA_CLIENT_SECRET = ""
-CORTEXA_LLM_CONFIG_ID = ""
-# BASE_URL = ""  # Set to "" to use default production URL
-
-QUERY_TEXT: str = (
-    "According to the ICH Q1B photostability document in our knowledge base, "
-    "why must dark controls (protected samples) be placed alongside the authentic sample during light exposure?"
-)
-CORTEXA_CORE_BASE_URL: str = os.environ["CORTEXA_CORE_BASE_URL"]
-
 with CortexaEnterpriseClient(
     app_id=os.environ["CORTEXA_APP_ID"],
     client_secret=os.environ["CORTEXA_CLIENT_SECRET"],
     llm_config_id=os.environ["CORTEXA_LLM_CONFIG_ID"],
-    base_url=CORTEXA_CORE_BASE_URL,
-    app_id=CORTEXA_APP_ID,
-    client_secret=CORTEXA_CLIENT_SECRET,
-    llm_config_id=CORTEXA_LLM_CONFIG_ID,
-    # base_url=BASE_URL,  # Uses public parameter instead of _base_url_override
+    base_url=os.environ["CORTEXA_CORE_BASE_URL"],
 ) as client:
-    response = client.interactions.prism_event(
-        query="Explain machine learning.",
-        graph_name="prod",
-    )
+    response = client.interactions.prism_event(query="Explain machine learning.")
 
-    print(response)
+    print(response.to_json())
 ```
 
 ## Streaming
@@ -187,13 +172,11 @@ async def main() -> None:
         response_modalities=["TEXT"],
     )
 
-    CORTEXA_CORE_BASE_URL: str = os.environ["CORTEXA_CORE_BASE_URL"]
-
     async with AsyncCortexaEnterpriseClient(
         app_id=os.environ["CORTEXA_APP_ID"],
         client_secret=os.environ["CORTEXA_CLIENT_SECRET"],
         llm_config_id=os.environ["CORTEXA_LLM_CONFIG_ID"],
-        base_url=CORTEXA_CORE_BASE_URL,
+        base_url=os.environ["CORTEXA_CORE_BASE_URL"],
         graph_name="prod",
     ) as client:
         async with client.live.connect(config=config) as session:
@@ -233,22 +216,15 @@ from cortexa_enterprise_sdk import (
     CortexaEnterpriseClient,
 )
 
-CORTEXA_CORE_BASE_URL: str = os.environ["CORTEXA_CORE_BASE_URL"]
-
 with CortexaEnterpriseClient(
     app_id=os.environ["CORTEXA_APP_ID"],
     client_secret=os.environ["CORTEXA_CLIENT_SECRET"],
     llm_config_id=os.environ["CORTEXA_LLM_CONFIG_ID"],
-    base_url=CORTEXA_CORE_BASE_URL,
+    base_url=os.environ["CORTEXA_CORE_BASE_URL"],
 ) as client:
     try:
-        response = client.interactions.create(
-            query="Hello",
-            entrypoint="event",
-            graph_name="prod",
-        )
-
-        print(response)
+        response = client.interactions.create(query="Hello")
+        print(response.response)
 
     except AuthenticationError:
         print("Invalid credentials.")
@@ -259,6 +235,10 @@ with CortexaEnterpriseClient(
     except APIConnectionError:
         print("Unable to connect to Cortexa Enterprise Core.")
 ```
+
+## Examples
+
+`sdk_test.ipynb` runs the query, system prompt, context, and prism examples against a local Cortexa Core.
 
 ## API Reference
 
