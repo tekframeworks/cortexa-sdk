@@ -4,7 +4,7 @@ resources/response.py
 Manages interaction execution endpoints: standard event, detailed prism-event, and heartbeat/health check.
 """
 
-from typing import Literal, cast
+from typing import Literal
 
 from pydantic import ValidationError
 
@@ -62,10 +62,8 @@ def _parse_response(
     data: dict[str, object], query: str, entrypoint: str
 ) -> PrismResponse:
     if data.get("mode") == GraphMode.ADVISORY:
-        return PrismResponse(
-            query=query,
-            response=cast(dict[str, object], data["response"]),
-            mode=GraphMode.ADVISORY,
+        return PrismResponse.model_validate(
+            {"query": query, "response": data["response"], "mode": GraphMode.ADVISORY}
         )
 
     try:
